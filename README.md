@@ -62,6 +62,18 @@ flowchart TD
 
 See the [threat model](docs/security/threat-model.md) for trust boundaries, controls and residual risks. Hosting providers may maintain their own logs and retention policies.
 
+## Run locally with Docker
+
+For an isolated local API, frontend and PostgreSQL database:
+
+```powershell
+cd D:\Projects\Eidolon
+docker compose -f compose.yaml up --build --detach --wait --wait-timeout 180
+```
+
+Open <http://localhost:5173>. The local admin passphrase is `local-demo-admin-only`; notifications are disabled. Database records survive container replacement in a named volume.
+See [local containers](docs/operations/local-containers.md) for prerequisites, storage, verification and shutdown commands. This development stack does not change production hosting. The operator's local smoke check passed on December 1, 2026; publication and the new container CI job remain pending.
+
 ## Run locally on Windows
 
 Use Python 3.11 and Node.js 22 with npm. CI also tests Python 3.14. Render's Blueprint pins Python 3.11.9. Commands below run from the repository root and explicitly isolate development from any existing `backend/.env`.
@@ -177,4 +189,4 @@ Readiness does not check GitHub, email lookups or push delivery. Responses carry
 
 Operator checks on November 16–17, 2026 reported production health/readiness, security headers, disabled API docs, admin access/refresh/logout, unauthenticated alert rejection, oversized-upload rejection and honest partial-scan warnings. The disposable migration rehearsal preserved two traps and three alerts through `0001 → 0002 → 0001 → 0002`. Details and recovery boundaries are in the [runbook](docs/operations/database-recovery.md); this is not an independent off-site backup or a full account-loss recovery test.
 
-Current end-to-end notification delivery and the final mobile/keyboard/browser sweep still need release verification. Docker/Compose and the differentiator decision remain separate planned work. See [current remaining work](notes.md) and [historical learning notes](docs/learning/eidolon-notes.md).
+Current end-to-end notification delivery and the final mobile/keyboard/browser sweep still need release verification. Docker/Compose is implemented and its operator-run local smoke check passed; publication and the new container CI job remain pending. The differentiator decision remains open. See [current remaining work](notes.md) and [historical learning notes](docs/learning/eidolon-notes.md).

@@ -1,0 +1,84 @@
+# Local development only. All values below are disposable fixtures, not production secrets.
+# No env_file, host .env interpolation, cloud connection or source bind mount is used.
+name: eidolon-dev
+
+services:
+  db:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_USER: eidolon
+      POSTGRES_PASSWORD: local-compose-only
+      POSTGRES_DB: eidolon_dev
+      POSTGRES_INITDB_ARGS: --auth-local=scram-sha-256 --auth-host=scram-sha-256
+    # A shared Linux socket avoids plaintext TCP and preserves the app's remote-TLS rule.
+    command: ["postgres", "-c", "listen_addresses=", "-c", "unix_socket_directories=/var/run/postgresql"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - pgsocket:/var/run/postgresql
+    healthcheck:
+      # Do not report healthy for the temporary server used by initdb.
+      test: ["CMD-SHELL", "test \"$$(head -n 1 /var/lib/postgresql/data/postmaster.pid)\" = 1 && pg_isready -h /var/run/postgresql -U eidolon -d eidolon_dev"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  backend:
+    build: ./backend
+    init: true
+    environment:
+      EIDOLON_ENV: dev
+      PYTHON_DOTENV_DISABLED: "1"
+      # The socket belongs only to this Compose project. Never substitute a Neon URL.
+      DATABASE_URL: postgresql://eidolon:local-compose-only@/eidolon_dev?host=/var/run/postgresql
+      ADMIN_KEY: local-demo-admin-only
+      HONEYTOKEN_SECRET: local-demo-signing-secret-only
+      PUBLIC_BASE_URL: http://localhost:8001
+      CORS_ORIGINS: http://localhost:5173
+      NTFY_TOPIC: ""
+      GITHUB_TOKEN: ""
+      TRUSTED_PROXY_HOPS: "0"
+      RETENTION_DAYS: "90"
+      RENDER: ""
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8001:8001"
+    volumes:
+      - pgsocket:/var/run/postgresql
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/ready', timeout=5).close()"]
+      interval: 5s
+      timeout: 6s
+      retries: 20
+      start_period: 15s
+
+  frontend:
+    build: ./frontend
+    init: true
+    environment:
+      # Fetch runs in the host browser, which cannot resolve Compose service names.
+      VITE_API_BASE: http://localhost:8001
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:5173:5173"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5173').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+volumes:
+  pgdata:
+  pgsocket:

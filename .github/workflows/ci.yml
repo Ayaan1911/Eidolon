@@ -108,3 +108,26 @@ jobs:
           # Public backend origin must also be allowed by vercel.json's content policy.
           # Building does not contact the backend or deploy anything.
           VITE_API_BASE: https://eidolon-2515.onrender.com
+
+  compose:
+    # Build the actual images and exercise the isolated local stack. No cloud credentials.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - run: python -m unittest discover -s scripts -v
+      - run: docker compose config --quiet
+      - run: docker compose up --build --detach --wait --wait-timeout 180
+      - run: python scripts/smoke_compose.py
+      - name: Local container diagnostics
+        if: failure()
+        run: |
+          docker compose ps --all
+          docker compose logs --no-color --tail 100
+      - name: Stop the disposable CI stack
+        if: always()
+        # Ephemeral runner only; do not copy --volumes into normal local stop instructions.
+        run: docker compose down --volumes
