@@ -80,4 +80,8 @@ If ports are occupied, stop the other local development servers first. If Docker
 ## Validation record
 
 December 1, 2026: Compose configuration parsing, local database URL/driver validation, smoke-script guard tests and source checks were performed locally; see [remaining work](../../notes.md) for completion status.
-The agent session cannot access Docker Desktop's engine or write Git metadata. The operator subsequently ran `scripts/smoke_compose.py` in regular PowerShell and supplied its successful output: frontend serving, readiness, admin protection and trap/alert persistence across container replacement passed, and the synthetic records were removed. This is operator-supplied local runtime evidence; it does not claim an independent agent-side Docker run or browser walkthrough. Publication and the new CI job remain **pending**.
+The agent session cannot access Docker Desktop's engine or write Git metadata. The operator subsequently ran `scripts/smoke_compose.py` in regular PowerShell and supplied its successful output: frontend serving, readiness, admin protection and trap/alert persistence across container replacement passed, and the synthetic records were removed. This is operator-supplied local runtime evidence; it does not claim an independent agent-side Docker run or browser walkthrough.
+
+December 2, 2026: [PR #12](https://github.com/Ayaan1911/Eidolon/pull/12) is confirmed merged at `36ff629`. All five jobs in the [post-merge workflow](https://github.com/Ayaan1911/Eidolon/actions/runs/46706572985) passed, including the actual image build, stack startup and smoke/persistence check on Linux. Phase 1 publication is complete.
+
+Notification delivery uses a separate, manually started [rehearsal](notification-rehearsal.md); normal development and CI continue with notifications disabled.
