@@ -72,7 +72,7 @@ docker compose -f compose.yaml up --build --detach --wait --wait-timeout 180
 ```
 
 Open <http://localhost:5173>. The local admin passphrase is `local-demo-admin-only`; notifications are disabled. Database records survive container replacement in a named volume.
-See [local containers](docs/operations/local-containers.md) for prerequisites, storage, verification and shutdown commands. This development stack does not change production hosting. The operator's local smoke check passed on December 1, 2026; publication and the new container CI job remain pending.
+See [local containers](docs/operations/local-containers.md) for prerequisites, storage, verification and shutdown commands. This development stack does not change production hosting. The operator's local smoke check passed on December 1, 2026; PR #12 merged and all five post-merge CI jobs passed, including the container build and persistence check.
 
 ## Run locally on Windows
 
@@ -189,4 +189,4 @@ Readiness does not check GitHub, email lookups or push delivery. Responses carry
 
 Operator checks on November 16–17, 2026 reported production health/readiness, security headers, disabled API docs, admin access/refresh/logout, unauthenticated alert rejection, oversized-upload rejection and honest partial-scan warnings. The disposable migration rehearsal preserved two traps and three alerts through `0001 → 0002 → 0001 → 0002`. Details and recovery boundaries are in the [runbook](docs/operations/database-recovery.md); this is not an independent off-site backup or a full account-loss recovery test.
 
-Current end-to-end notification delivery and the final mobile/keyboard/browser sweep still need release verification. Docker/Compose is implemented and its operator-run local smoke check passed; publication and the new container CI job remain pending. The differentiator decision remains open. See [current remaining work](notes.md) and [historical learning notes](docs/learning/eidolon-notes.md).
+On December 2, 2026, the operator confirmed both trap and decoy-key messages in a fresh ntfy subscription during the [local notification rehearsal](docs/operations/notification-rehearsal.md); the helper reported successful cleanup and restoration to notifications disabled. Production notification delivery and the final mobile/keyboard/browser sweep still need release verification. The rehearsal helper/evidence is local with publication/CI pending. Docker/Compose is merged and its local and post-merge CI persistence checks passed. The differentiator decision remains open. See [current remaining work](notes.md) and [historical learning notes](docs/learning/eidolon-notes.md).

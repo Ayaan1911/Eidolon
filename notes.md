@@ -1,6 +1,6 @@
 # Remaining release work
 
-Updated December 1, 2026. This is the current backlog; [learning notes](docs/learning/eidolon-notes.md) retain the historical implementation record.
+Updated December 2, 2026. This is the current backlog; [learning notes](docs/learning/eidolon-notes.md) retain the historical implementation record.
 
 - [x] Merge the reviewed hardening changes and synchronize the laptop.
 - [x] Repair the local Python environment and run backend/frontend verification.
@@ -8,8 +8,8 @@ Updated December 1, 2026. This is the current backlog; [learning notes](docs/lea
 - [x] Verify admin refresh/logout, unauthorized alert rejection, upload limits and partial scan reporting. Remove the CI-fixture false positive at its source.
 - [x] Rehearse migration recovery on a Neon child branch and document safeguards. This covers the tested branch checkpoint; independent off-site backup/account-loss recovery and scheduled backups remain outside that result.
 - [x] Rewrite setup/demo documentation and document the current threat model. PR #11 merged at `a0f1913`; all four post-merge CI jobs passed (independently checked December 1).
-- [ ] Verify current end-to-end notification delivery in an agreed test scope. A stored visit does not prove a push arrived.
-- [x] Add and validate Docker/Compose development packaging locally (historical roadmap Pass 6). Operator PowerShell smoke check passed December 1; publication and the new CI job remain pending.
+- [x] Verify end-to-end notification delivery in the local disposable test scope. On December 2 the operator confirmed both trap and decoy-key messages in the ntfy subscription, with cleanup/restoration reported successful. Production delivery remains unverified; publication of the rehearsal helper/evidence is pending.
+- [x] Add and validate Docker/Compose development packaging (historical roadmap Pass 6). Operator PowerShell smoke check passed December 1; PR #12 merged at `36ff629` and all five post-merge CI jobs passed, including the container build and persistence check.
 - [ ] Choose and implement the differentiator, or explicitly defer it with a documented release scope (historical roadmap Pass 10).
 - [ ] Complete the final browser/mobile/keyboard accessibility walkthrough and record any fixes.
 
@@ -17,20 +17,27 @@ Updated December 1, 2026. This is the current backlog; [learning notes](docs/lea
 
 | Phase | Scope and completion evidence | Current status |
 |---|---|---|
-| 1 | Verify the merged baseline; add Docker/Compose development packaging; build images and demonstrate readiness, authentication and retained local trap/alert records after container replacement. | Implementation and local validation complete. Operator PowerShell smoke check passed December 1. Publication and the new CI job remain pending. |
-| 2 | Agree on a disposable notification test scope, then verify an actual received message through the intended flow. Record the result without publishing the topic or credentials. | Pending; no production trap or notification is authorized by the local packaging work. |
+| 1 | Verify the merged baseline; add Docker/Compose development packaging; build images and demonstrate readiness, authentication and retained local trap/alert records after container replacement. | Complete. Operator smoke check passed; PR #12 and all five post-merge CI jobs verified. |
+| 2 | Agree on a disposable notification test scope, then verify an actual received message through the intended flow. Record the result without publishing the topic or credentials. | Local verification complete: the operator confirmed both trap and decoy-key messages on December 2, and the helper reported cleanup/restoration. Helper/evidence publication and new CI remain pending. Production delivery remains unverified. |
 | 3 | Select one differentiator and implement/test/document it, or explicitly record its deferral and the accepted release scope. | Decision pending; no extra feature is silently included. |
 | 4 | Walk through Mirror, Dossier, Trap Lab and System on desktop/mobile and keyboard; record and fix concrete defects. | Pending. |
 | 5 | Review the final diff, run appropriate checks, publish through the agreed release checkpoint, confirm live version/health and update the release record with limitations. | Pending; implementation, merge, CI and deployment are separate gates. |
 
 ### Phase 1 baseline and local work
 
-- GitHub main: `a0f1913101bd3d5d7618578df4a5844a47ab6250`, merged [PR #11](https://github.com/Ayaan1911/Eidolon/pull/11).
+- Phase 1 starting baseline: `a0f1913101bd3d5d7618578df4a5844a47ab6250`, merged [PR #11](https://github.com/Ayaan1911/Eidolon/pull/11).
 - [Post-merge workflow](https://github.com/Ayaan1911/Eidolon/actions/runs/44139790569): backend 3.11, backend 3.14, PostgreSQL and frontend all succeeded.
-- GitHub's commit comparison reports no file differences between the laptop's `f72a469` and that merge. The laptop remains on `docs/readme-threat-model`; Git metadata writes are denied in the agent session. Its untracked audit is preserved.
+- At the start of Phase 1, GitHub's commit comparison reported no file differences between the laptop's `f72a469` and that baseline merge. The operator subsequently published Phase 1 from `feat/local-docker-compose`; Git metadata writes remain denied in the agent session. The untracked audit is preserved.
 - Local Docker CLI and Compose are installed. Docker engine access is denied in the agent session. The operator ran `scripts/smoke_compose.py` in regular PowerShell and supplied its successful output on December 1: frontend serving, readiness, admin protection and trap/alert persistence across container replacement passed; the synthetic records were removed. This is operator-supplied runtime evidence, not an independent agent-side Docker run or a full browser walkthrough.
 - Local checks passed: 60 focused backend tests, four smoke-script guard tests, 12 frontend tests, backend/script lint, frontend lint (two existing warnings), production frontend build, Compose parsing, fixed-environment/loopback/socket-driver checks and scanner-fixture checks. The full backend suite was not rerun for this packaging-only change.
-- See [local containers](docs/operations/local-containers.md) for the implementation, verification and shutdown commands. Merge and the new container CI job must still be confirmed before Phase 1 publication is complete.
+- [PR #12](https://github.com/Ayaan1911/Eidolon/pull/12) merged at `36ff6292e0a7142fd53e8d55a7484dc5643f25cd`. [Post-merge workflow](https://github.com/Ayaan1911/Eidolon/actions/runs/46706572985): backend 3.11/3.14, PostgreSQL, frontend and Compose all succeeded. The Compose job built the images, started the stack and passed the persistence smoke check. Independently checked December 2.
+- See [local containers](docs/operations/local-containers.md) for the implementation, verification and shutdown commands.
+
+### Phase 2 local delivery evidence
+
+The [notification rehearsal](docs/operations/notification-rehearsal.md) uses the local stack and a fresh random ntfy topic. It requires SEND after subscribing, exercises a local trap visit and decoy-key verification, records operator receipt, removes its local fixture and restores notifications disabled. No real notification was sent during preparation or automated tests.
+
+On December 2 the operator ran the helper in regular PowerShell and supplied a PASS result with successful test-record cleanup and notification-setting restoration. The operator then explicitly confirmed that both messages were visible in the ntfy subscription. This confirms local route-to-provider-to-subscription delivery, not production configuration or locked-device/OS delivery. The 10 new mocked rehearsal tests and four existing smoke-script tests passed locally, as did script lint. Helper/evidence publication and its CI run remain pending; no topic names or tokens are recorded here.
 
 Independent off-site backup/account-loss recovery and scheduled backups remain outside the completed Neon branch rehearsal. They require separate implementation and evidence if added to the release scope.
 

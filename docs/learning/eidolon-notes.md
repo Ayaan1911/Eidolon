@@ -9,7 +9,7 @@
 - [x] Pass 4a — trust boundary (done on `pass-4-trust-boundary`: client IP helper, fail-closed secrets, gated mint routes, hardened trap routes)
 - [x] Pass 5 — Postgres on Neon with Alembic (done and verified in production: traps and hits survive redeploys, ntfy alerts arrive)
 - [x] Pass 5b — five fixes: UTC timestamps, https links, atomic counter, event loop, CI on 3.14 (done and verified in production)
-- [x] Pass 6 - Docker and Compose locally implemented; operator PowerShell smoke check passed December 1, 2026. Publication and the new container CI job remain pending.
+- [x] Pass 6 - Docker and Compose: operator smoke check passed December 1, 2026; PR #12 merged at `36ff629`, with all five post-merge CI jobs (including Compose build/persistence) independently verified December 2.
 - [x] Pass 7 — logging, readiness and background geolocation (merged, PR #5)
 - [x] Pass 8 — Mirror honesty and input safety (done on `pass-8-mirror-honesty`: no scores, in-browser password check, HTTPS geolocation, bounded scans)
 - [x] Pass 9 - README and threat model (PR #11 merged at `a0f1913`; all four post-merge CI jobs independently verified December 1, 2026)
