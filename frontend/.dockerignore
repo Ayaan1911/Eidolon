@@ -1,0 +1,15 @@
+**
+!Dockerfile
+!.dockerignore
+!package.json
+!package-lock.json
+!index.html
+!vite.config.js
+!vercel.json
+!public/
+!public/**
+!src/
+!src/**
+**/.env*
+**/node_modules
+**/dist

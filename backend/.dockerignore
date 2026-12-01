@@ -1,0 +1,23 @@
+# Allow only the files required by the runtime image into the build context.
+**
+!Dockerfile
+!.dockerignore
+!requirements.txt
+!alembic.ini
+!database.py
+!db_config.py
+!main.py
+!migrations/
+!migrations/**
+!models/
+!models/**
+!routers/
+!routers/**
+!services/
+!services/**
+!templates/
+!templates/**
+**/__pycache__
+**/*.pyc
+**/.env*
+**/*.db
