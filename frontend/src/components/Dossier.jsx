@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { Link } from "react-router-dom"
 import FindingCard from "./FindingCard"
 import EmptyFindingNote from "./EmptyFindingNote"
 import Eyebrow from "./Eyebrow"
@@ -45,7 +46,13 @@ export default function Dossier() {
   if (findings.length === 0) {
     return (
       <div className="border border-hairline bg-graphite py-16 px-6 text-center text-fg-dim">
-        No findings yet. Run an Email, Photo or Repo check to start uncovering your Eidolon.
+        <h2 className="font-serif text-2xl text-fg mb-3">No entries yet</h2>
+        <p className="text-sm mb-5">Run a check to add results to this session.</p>
+        <div className="flex flex-wrap justify-center gap-5 text-sm text-fg">
+          {[["/email", "Check an email"], ["/photo", "Inspect a photo"], ["/repo", "Scan repositories"]].map(([to, label]) => (
+            <Link key={to} to={to} className="underline underline-offset-4">{label}</Link>
+          ))}
+        </div>
       </div>
     )
   }
@@ -65,6 +72,7 @@ export default function Dossier() {
               <li key={f.key}>
                 <button
                   type="button"
+                  aria-pressed={active}
                   onClick={() => setFilter(f.key)}
                   className={`w-full flex items-center justify-between gap-3 px-2.5 py-1.5 text-sm transition-colors ${
                     active ? "text-beacon" : "text-fg-dim hover:text-fg"

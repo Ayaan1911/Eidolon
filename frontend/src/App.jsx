@@ -11,22 +11,22 @@ import Dossier from "./components/Dossier"
 import TrapLab from "./components/TrapLab"
 import System from "./components/System"
 
-// Per-route intro copy — the Mirror/Dossier voice, one or two sentences each.
+// Keep the tool introductions short and specific about what each check does.
 const intro = {
   email:
-    "Your address is the first thread an investigator pulls. Enter it and Eidolon checks it against known breach corpora — every dump it turns up becomes a line in your dossier.",
+    "Check whether an email address appears in known breach data. Results are added to your dossier.",
   password:
-    "Reused and leaked passwords are how most accounts fall. Check one against known breaches without ever sending it anywhere: it is hashed in this browser and only a short prefix of the hash is looked up.",
+    "Check whether a password appears in known leaks. Your password stays in this browser; only a five-character hash prefix is sent to Have I Been Pwned.",
   photo:
-    "A photo is rarely just an image. Drop one here and Eidolon reads the metadata a casual viewer never sees — the device that took it, the moment it was captured, sometimes the exact coordinates.",
+    "Upload a photo to inspect its embedded location, device and capture-time metadata, when present.",
   repo:
-    "Public code carries private mistakes. Give Eidolon a GitHub handle and it scans that account's non-fork repositories for credentials committed and forgotten — keys and tokens still sitting in plain sight.",
+    "Scan public, non-fork repositories for credential patterns on their default branches. Scan limits apply; private repositories and commit history are excluded.",
   dossier:
-    "Everything Eidolon finds collects here — one running case file that grows as you run each check. What a stranger could assemble about you, assembled in one place.",
+    "Review your email, photo and repository results. Entries reset on refresh; download a report to keep them.",
   trapLab:
-    "The other side of the mirror. Spin up a standalone canary — a link that quietly logs whoever opens it — without tying it to a finding. Deploy one, leave it where a snoop would look, and watch who bites.",
+    "Create decoy links and review visit alerts. Try the demo, or sign in as an admin to deploy traps in systems you control.",
   system:
-    "Eidolon's own design system, laid bare — the surfaces, the one accent, the type, the tokens behind them. Set your preferences here too.",
+    "Choose your motion and dossier preferences.",
 }
 
 export default function App() {
@@ -86,7 +86,7 @@ export default function App() {
           <Route
             path="system"
             element={
-              <ToolPage title="System" intro={intro.system}>
+              <ToolPage title="Settings" intro={intro.system}>
                 <System />
               </ToolPage>
             }

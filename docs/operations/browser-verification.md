@@ -1,0 +1,81 @@
+# Phase 4 browser and accessibility checks
+
+## Implementation
+
+The audit found System's settings overflowing at a 320px viewport (355px of content against 305px available after the scrollbar), missing permanent Email/Repo field labels, missing skip navigation, and filters without an announced selected state.
+
+Local fixes add:
+
+- Permanent labels for Email, Repo, Password and Trap name inputs, plus busy/disabled states during requests.
+- A skip-to-main link, programmatic focus on main content after route changes, and route-specific document titles.
+- `aria-pressed` on dossier/default-filter buttons, status announcements for completed checks and `role=alert` for errors.
+- Wrapping Settings controls and long finding/error text at narrow widths.
+
+The operator subsequently confirmed the local keyboard, responsive-layout and report checks worked, then requested removal of unnecessary UI content. The follow-up cleanup removes the repeated design-system grids, CSS-token showcase, static design changelog, decorative signal field and unmeasured “All systems quiet” labels. The homepage now provides four check shortcuts, a real browser-session dossier summary and a Trap Lab link. Settings (`/system`, preserved for existing links) retains preferences and the admin-only IP diagnostic. Tool introductions, export explanations and the footer are shorter; result messages link directly to Dossier. Coverage limits, refresh behavior and export-sharing information remain visible where relevant.
+
+No backend routes, database schema or production settings changed. The browser test code is separate from the application entry point and excluded by Docker's existing context allowlist.
+
+## Repeatable Windows browser audit
+
+With frontend dependencies already installed, from PowerShell 7 (`pwsh`):
+
+```powershell
+cd D:\Projects\Eidolon\frontend
+.\browser-tests\audit.ps1
+```
+
+`npm run test:browser` is a Windows convenience command using PowerShell 7 for the same script. The legacy Windows PowerShell 5 host rejected script execution in the agent environment; no execution-policy change or bypass is used. Set `EIDOLON_TEST_BROWSER` to an installed Edge/Chrome executable if it is not in one of the default locations.
+No new browser package or driver is required. The Windows CI job uses the runner's installed browser.
+
+The Node/Vite preparation step builds an isolated IIFE test entry from the actual application components. A hidden, headless browser renders it at 320, 390, 768 and 1280 CSS-pixel iframe widths, with a 900px frame height. This avoids both a dev server and minimum native-window-width restrictions.
+
+Every fetch is replaced with explicit fixture responses and the fixture page's content policy blocks native network connections. Unknown API destinations/routes throw. No production app, real credential, trap or notification endpoint is contacted. Browser background updates are disabled for its dedicated disposable test profile; the runner does not request disabling browser sandboxing.
+
+Fourteen scenario groups run per width:
+
+1. Landing/tool navigation and absence of horizontal overflow.
+2. Skip navigation, route focus and input focus treatment.
+3. Persistent Repo label and partial-scan warning.
+4. Homepage summary matching actual findings, coverage warnings and informational entries.
+5. A populated dossier containing a very long unbroken filename.
+6. Selected-filter semantics.
+7. JSON/HTML exports preserving all entries and warnings while filtering.
+8. Email labels and announced provider errors.
+9. Successful email results retaining earlier dossier entries across navigation.
+10. Focusable photo picker and metadata result flow.
+11. Labelled, masked, focusable password input. Hashing/prefix lookup is covered by the normal frontend tests, not this offline flow.
+12. Demo trap interaction issuing no API request.
+13. Fixture admin login, authenticated alerts and expiry returning to demo with the token cleared.
+14. Settings layout, reduce motion and default dossier filter surviving navigation.
+
+The exported synthetic HTML is then printed to PDF by the browser. The runner requires successful browser exit and a non-empty PDF header/file. This is a functional print test, not a human visual review of pagination.
+
+Fresh test profiles, rendered pages, JSON results and the synthetic PDF are written under ignored `frontend/.browser-audit/` directories on the repository drive. These are reproducible diagnostic intermediates, not production evidence or files to commit. The runner never deletes existing data or profiles. An incomplete run is a failure; partial results are not counted as a passed audit.
+
+## Evidence and limitations
+
+December 3, 2026: after the UI cleanup, the complete `npm run test:browser` command passed using PowerShell 7.6.9 and Microsoft Edge **158.0.4370.45**. All 56 scenario groups passed across the four widths in one run, followed by successful printing of the synthetic report to a PDF. The 23 frontend tests also passed, and the production build passed with the documented HTTPS API origin. Browser/JS lint passed with only the two existing Fast Refresh component-export warnings.
+
+The new `browser-windows` CI job has been added locally and has not yet run on GitHub. After publication, the workflow has **six jobs**: two backend Python versions, PostgreSQL, frontend, Compose and Windows browser verification.
+
+The audit exercises actual DOM events, programmatic focus, computed layouts and mocked response flows. It does not synthesize trusted physical Tab/Enter key presses. It does not prove screen-reader speech, real iOS/Android touch behavior, Safari/Firefox behavior, external provider reliability, production notification delivery or visual print quality. The offline harness also uses system fallback fonts rather than fetching the production web fonts.
+
+## Operator check and local preview
+
+Before the content cleanup, the operator confirmed the requested local keyboard, responsive-layout and report checks passed. This is operator evidence, separate from the offline audit. The revised content is locally implemented and automatically checked; it has not been published or reviewed by the operator yet.
+
+Rebuild/start the local stack from the repository root:
+
+```powershell
+docker compose -f compose.yaml up --build --detach --wait --wait-timeout 180
+```
+
+Open <http://localhost:5173> and check:
+
+1. With the keyboard, Tab to **Skip to main content**, press Enter, then Tab through a form. Focus should be visible and move into the page. Use keyboard navigation to switch routes and verify the next Tab reaches the page's controls.
+2. In Dossier, use Tab/Space or Enter on filters and report-download buttons. Confirm you can operate them without a mouse.
+3. Use a 320px responsive viewport and check Settings/Dossier for sideways scrolling. The exported HTML's print preview should be readable without clipped evidence text.
+
+The commands remain available to preview the latest cleanup. No production trap or notification interaction is needed.
+
+See [case reports](case-reports.md), [local containers](local-containers.md) and [remaining phases](../../notes.md).

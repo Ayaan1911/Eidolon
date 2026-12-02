@@ -8,6 +8,7 @@
     "build": "vite build",
     "lint": "oxlint",
     "test": "node --test src/lib/*.test.js",
+    "test:browser": "pwsh -NoProfile -File browser-tests/audit.ps1",
     "preview": "vite preview"
   },
   "dependencies": {

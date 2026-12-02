@@ -7,7 +7,7 @@ const links = [
   ["/repo", "Repo"],
   ["/dossier", "Dossier"],
   ["/trap-lab", "Trap Lab"],
-  ["/system", "System"],
+  ["/system", "Settings"],
 ]
 
 // Active route is the single accented (beacon) state in the nav.

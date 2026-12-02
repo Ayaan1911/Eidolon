@@ -10,7 +10,7 @@ export default function EmptyFindingNote({ finding, sourceLabel, status }) {
         <span className="block font-mono text-[10px] uppercase tracking-[0.18em] text-fg-faint mb-1.5">
           {sourceLabel}
         </span>
-        <p className="text-fg-dim leading-relaxed">{finding.summary}</p>
+        <p className="text-fg-dim leading-relaxed break-words">{finding.summary}</p>
       </div>
       <Tag label={status.label} tone={status.tone} className="shrink-0" />
     </div>
