@@ -8,9 +8,9 @@ Updated December 2, 2026. This is the current backlog; [learning notes](docs/lea
 - [x] Verify admin refresh/logout, unauthorized alert rejection, upload limits and partial scan reporting. Remove the CI-fixture false positive at its source.
 - [x] Rehearse migration recovery on a Neon child branch and document safeguards. This covers the tested branch checkpoint; independent off-site backup/account-loss recovery and scheduled backups remain outside that result.
 - [x] Rewrite setup/demo documentation and document the current threat model. PR #11 merged at `a0f1913`; all four post-merge CI jobs passed (independently checked December 1).
-- [x] Verify end-to-end notification delivery in the local disposable test scope. On December 2 the operator confirmed both trap and decoy-key messages in the ntfy subscription, with cleanup/restoration reported successful. Production delivery remains unverified; publication of the rehearsal helper/evidence is pending.
+- [x] Verify end-to-end notification delivery in the local disposable test scope. On December 2 the operator confirmed both trap and decoy-key messages in the ntfy subscription, with cleanup/restoration reported successful. PR #13 merged at `2b250dc` and all five post-merge CI jobs passed. Production delivery remains unverified.
 - [x] Add and validate Docker/Compose development packaging (historical roadmap Pass 6). Operator PowerShell smoke check passed December 1; PR #12 merged at `36ff629` and all five post-merge CI jobs passed, including the container build and persistence check.
-- [ ] Choose and implement the differentiator, or explicitly defer it with a documented release scope (historical roadmap Pass 10).
+- [ ] Publish the selected downloadable case report feature and verify CI (historical roadmap Pass 10). Local implementation, 23 frontend tests and inspection of operator-exported HTML/JSON passed. Final interaction/print checks remain Phase 4 work.
 - [ ] Complete the final browser/mobile/keyboard accessibility walkthrough and record any fixes.
 
 ## Remaining phases
@@ -18,8 +18,8 @@ Updated December 2, 2026. This is the current backlog; [learning notes](docs/lea
 | Phase | Scope and completion evidence | Current status |
 |---|---|---|
 | 1 | Verify the merged baseline; add Docker/Compose development packaging; build images and demonstrate readiness, authentication and retained local trap/alert records after container replacement. | Complete. Operator smoke check passed; PR #12 and all five post-merge CI jobs verified. |
-| 2 | Agree on a disposable notification test scope, then verify an actual received message through the intended flow. Record the result without publishing the topic or credentials. | Local verification complete: the operator confirmed both trap and decoy-key messages on December 2, and the helper reported cleanup/restoration. Helper/evidence publication and new CI remain pending. Production delivery remains unverified. |
-| 3 | Select one differentiator and implement/test/document it, or explicitly record its deferral and the accepted release scope. | Decision pending; no extra feature is silently included. |
+| 2 | Agree on a disposable notification test scope, then verify an actual received message through the intended flow. Record the result without publishing the topic or credentials. | Complete for the local scope: operator receipt confirmed; PR #13 merged and all five post-merge CI jobs passed. Production delivery remains unverified. |
+| 3 | Select one differentiator and implement/test/document it, or explicitly record its deferral and the accepted release scope. | User selected downloadable case reports. Implementation, operator-exported HTML/JSON checks, 23 frontend tests, lint and build passed. Publication and new CI remain pending. Interaction/print walkthrough is tracked in Phase 4. |
 | 4 | Walk through Mirror, Dossier, Trap Lab and System on desktop/mobile and keyboard; record and fix concrete defects. | Pending. |
 | 5 | Review the final diff, run appropriate checks, publish through the agreed release checkpoint, confirm live version/health and update the release record with limitations. | Pending; implementation, merge, CI and deployment are separate gates. |
 
@@ -37,7 +37,13 @@ Updated December 2, 2026. This is the current backlog; [learning notes](docs/lea
 
 The [notification rehearsal](docs/operations/notification-rehearsal.md) uses the local stack and a fresh random ntfy topic. It requires SEND after subscribing, exercises a local trap visit and decoy-key verification, records operator receipt, removes its local fixture and restores notifications disabled. No real notification was sent during preparation or automated tests.
 
-On December 2 the operator ran the helper in regular PowerShell and supplied a PASS result with successful test-record cleanup and notification-setting restoration. The operator then explicitly confirmed that both messages were visible in the ntfy subscription. This confirms local route-to-provider-to-subscription delivery, not production configuration or locked-device/OS delivery. The 10 new mocked rehearsal tests and four existing smoke-script tests passed locally, as did script lint. Helper/evidence publication and its CI run remain pending; no topic names or tokens are recorded here.
+On December 2 the operator ran the helper in regular PowerShell and supplied a PASS result with successful test-record cleanup and notification-setting restoration. The operator then explicitly confirmed that both messages were visible in the ntfy subscription. This confirms local route-to-provider-to-subscription delivery, not production configuration or locked-device/OS delivery. The 10 new mocked rehearsal tests and four existing smoke-script tests passed locally, as did script lint. No topic names or tokens are recorded here.
+
+[PR #13](https://github.com/Ayaan1911/Eidolon/pull/13) merged at `2b250dc028b99fc33a30b99ab92940e98dd2f7d1`. All five jobs in its [post-merge workflow](https://github.com/Ayaan1911/Eidolon/actions/runs/46768561555) succeeded: backend 3.11/3.14, PostgreSQL, frontend and Compose. Independently checked December 2.
+
+### Phase 3 case reports
+
+The user selected downloadable case reports with findings, scan limits and recommended actions. The [implementation](docs/operations/case-reports.md) adds offline printable HTML and matching JSON downloads to Dossier. Exports preserve all entries and coverage warnings regardless of the current filter, and use explicit evidence fields instead of raw provider objects. No backend or schema changes were made. Local validation: 23 frontend tests passed (11 new), lint passed with two pre-existing warnings, and production build passed. The operator supplied HTML/JSON exports; both contain matching evidence for one pattern finding and one coverage warning, with omission reasons/counters preserved. HTML singular/plural copy was fixed, and secret actions now distinguish real credentials from placeholders. Publication and its CI remain pending; manual interaction and print-preview checks remain in Phase 4.
 
 Independent off-site backup/account-loss recovery and scheduled backups remain outside the completed Neon branch rehearsal. They require separate implementation and evidence if added to the release scope.
 

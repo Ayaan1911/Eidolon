@@ -2,6 +2,7 @@ import { useState } from "react"
 import FindingCard from "./FindingCard"
 import EmptyFindingNote from "./EmptyFindingNote"
 import Eyebrow from "./Eyebrow"
+import CaseReportExport from "./CaseReportExport"
 import { useFindings } from "../context/FindingsContext"
 import { getAdminToken } from "../lib/adminAuth"
 import { getDefaultDossierFilter } from "../lib/prefs"
@@ -50,6 +51,8 @@ export default function Dossier() {
   }
 
   return (
+    <div className="space-y-6">
+      <CaseReportExport findings={findings} />
     <div className="grid gap-8 md:grid-cols-[200px_1fr]">
       {/* Sidebar */}
       <aside className="md:border-r md:border-hairline md:pr-6">
@@ -103,6 +106,7 @@ export default function Dossier() {
           )
         )}
       </div>
+    </div>
     </div>
   )
 }

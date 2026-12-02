@@ -57,6 +57,6 @@ A `PASS` records the operator seeing messages in their subscription. It does not
 
 December 2, 2026: the operator ran the helper in regular PowerShell and provided its PASS output, including successful local test-record cleanup and restoration to notifications disabled. After checking the ntfy topic, the operator explicitly confirmed that both the trap and decoy-key messages were present. This records real local application-to-ntfy-to-subscription delivery, based on operator observation. The agent did not independently access the subscription or Docker engine, and production delivery remains unverified.
 
-The helper's 10 new tests and four existing smoke-script tests passed, with script lint passing. The normal development stack continues to default to notifications disabled. Publication of this helper and evidence, and its subsequent CI run, remain pending.
+The helper's 10 new tests and four existing smoke-script tests passed, with script lint passing. The normal development stack continues to default to notifications disabled. [PR #13](https://github.com/Ayaan1911/Eidolon/pull/13) merged at `2b250dc`; all five jobs in the [post-merge workflow](https://github.com/Ayaan1911/Eidolon/actions/runs/46768561555) passed, including the mocked helper tests in the Compose job. Publication is complete for this local rehearsal scope.
 
 References: [ntfy web subscriptions](https://docs.ntfy.sh/subscribe/web/), [ntfy publishing and topic access](https://docs.ntfy.sh/publish/), [local container setup](local-containers.md), [remaining phases](../../notes.md).
