@@ -4,7 +4,7 @@
 
 The audit found System's settings overflowing at a 320px viewport (355px of content against 305px available after the scrollbar), missing permanent Email/Repo field labels, missing skip navigation, and filters without an announced selected state.
 
-Local fixes add:
+The merged fixes add:
 
 - Permanent labels for Email, Repo, Password and Trap name inputs, plus busy/disabled states during requests.
 - A skip-to-main link, programmatic focus on main content after route changes, and route-specific document titles.
@@ -56,13 +56,13 @@ Fresh test profiles, rendered pages, JSON results and the synthetic PDF are writ
 
 December 3, 2026: after the UI cleanup, the complete `npm run test:browser` command passed using PowerShell 7.6.9 and Microsoft Edge **158.0.4370.45**. All 56 scenario groups passed across the four widths in one run, followed by successful printing of the synthetic report to a PDF. The 23 frontend tests also passed, and the production build passed with the documented HTTPS API origin. Browser/JS lint passed with only the two existing Fast Refresh component-export warnings.
 
-The new `browser-windows` CI job has been added locally and has not yet run on GitHub. After publication, the workflow has **six jobs**: two backend Python versions, PostgreSQL, frontend, Compose and Windows browser verification.
+PR #15 merged at `49620806c196c51770ea1a94cfe474d15d7f1d5b`. All six jobs in [post-merge CI](https://github.com/Ayaan1911/Eidolon/actions/runs/46974837802) passed: two backend Python versions, PostgreSQL, frontend, Compose and Windows browser verification. The Windows log records all 56 scenario passes and successful PDF printing. Phase 5's dependency-patch verification is tracked separately in the [release record](release-verification-2026-12-03.md).
 
 The audit exercises actual DOM events, programmatic focus, computed layouts and mocked response flows. It does not synthesize trusted physical Tab/Enter key presses. It does not prove screen-reader speech, real iOS/Android touch behavior, Safari/Firefox behavior, external provider reliability, production notification delivery or visual print quality. The offline harness also uses system fallback fonts rather than fetching the production web fonts.
 
 ## Operator check and local preview
 
-Before the content cleanup, the operator confirmed the requested local keyboard, responsive-layout and report checks passed. This is operator evidence, separate from the offline audit. The revised content is locally implemented and automatically checked; it has not been published or reviewed by the operator yet.
+Before the content cleanup, the operator confirmed the requested local keyboard, responsive-layout and report checks passed. This is operator evidence, separate from the offline audit. The operator subsequently published and merged the cleanup in PR #15. A live browser walkthrough of the production homepage, Settings and empty Dossier confirmed the revised content, navigation and route titles on December 3. No exposure scan, admin sign-in, trap deployment or notification was triggered during that live walkthrough.
 
 Rebuild/start the local stack from the repository root:
 
