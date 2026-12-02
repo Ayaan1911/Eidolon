@@ -19,7 +19,7 @@
 | Password exposure | Hashes the password in the browser, sends only the first five SHA-1 hex characters to Pwned Passwords, and compares suffixes locally. A standalone check; it does not add a dossier finding. |
 | Photo metadata | Extracts EXIF and valid GPS coordinates from an uploaded image. The backend processes the photo without an application-level persistent image store. |
 | Repository scanning | Checks selected files on the default branches of a GitHub user's public, non-fork repositories for six secret patterns. Masks matches and reports partial coverage. |
-| Dossier | Collects email, photo and repository findings with explanations and actions. State survives page navigation, but resets on browser reload. |
+| Dossier | Collects email, photo and repository findings with explanations and actions. State survives page navigation, but resets on browser reload. Local Phase 3 adds HTML/JSON case reports with coverage warnings and recommended actions; exported files are checked, with publication/CI pending. |
 | Trap pages | An authenticated admin creates standalone or finding-linked decoy login URLs. Visits and form attempts are stored in Postgres and appear in Trap Lab on refresh. |
 | Decoy API keys | An admin mints HMAC-signed decoy keys, optionally linked to a finding. Valid decoy use schedules a best-effort ntfy notification; the public verifier always answers `401`. These events are not stored in the Trap Lab database. |
 
@@ -61,6 +61,12 @@ flowchart TD
 | Admin session | A bearer token is stored in browser localStorage for up to 24 hours. Logout removes the browser copy; rotating either server secret invalidates all sessions. |
 
 See the [threat model](docs/security/threat-model.md) for trust boundaries, controls and residual risks. Hosting providers may maintain their own logs and retention policies.
+
+## Save a case report (local Phase 3)
+
+In a non-empty Dossier, **Download HTML** creates an offline, printable case report; **Download JSON** exports the same report as structured data. Both include all current entries, including coverage warnings and entries hidden by a status filter. They contain selected evidence and recommended actions rather than raw response objects.
+
+Exports are generated in the browser without an extra network request. Email addresses or photo locations shown in the dossier may be included; review files before sharing them. Session tokens, decoy keys, password checks and Trap Lab alert history are excluded. Repository pattern matches are not verified live credentials. The live dossier still resets on reload, and saved files cannot be imported back into the app. See [case reports](docs/operations/case-reports.md) for scope, limits and the final browser walkthrough. Operator-provided HTML/JSON exports have been inspected; this feature is local and has not yet been published.
 
 ## Run locally with Docker
 
@@ -189,4 +195,4 @@ Readiness does not check GitHub, email lookups or push delivery. Responses carry
 
 Operator checks on November 16–17, 2026 reported production health/readiness, security headers, disabled API docs, admin access/refresh/logout, unauthenticated alert rejection, oversized-upload rejection and honest partial-scan warnings. The disposable migration rehearsal preserved two traps and three alerts through `0001 → 0002 → 0001 → 0002`. Details and recovery boundaries are in the [runbook](docs/operations/database-recovery.md); this is not an independent off-site backup or a full account-loss recovery test.
 
-On December 2, 2026, the operator confirmed both trap and decoy-key messages in a fresh ntfy subscription during the [local notification rehearsal](docs/operations/notification-rehearsal.md); the helper reported successful cleanup and restoration to notifications disabled. Production notification delivery and the final mobile/keyboard/browser sweep still need release verification. The rehearsal helper/evidence is local with publication/CI pending. Docker/Compose is merged and its local and post-merge CI persistence checks passed. The differentiator decision remains open. See [current remaining work](notes.md) and [historical learning notes](docs/learning/eidolon-notes.md).
+On December 2, 2026, the operator confirmed both trap and decoy-key messages in a fresh ntfy subscription during the [local notification rehearsal](docs/operations/notification-rehearsal.md); the helper reported successful cleanup and restoration to notifications disabled. PR #13 merged at `2b250dc` and all five post-merge CI jobs passed. Production notification delivery and the final mobile/keyboard/browser sweep still need release verification. Docker/Compose is merged and its local and post-merge CI persistence checks passed. The selected Phase 3 feature is downloadable case reports, locally implemented with inspected export artifacts and 23 passing frontend tests; publication/CI remain pending. See [current remaining work](notes.md) and [historical learning notes](docs/learning/eidolon-notes.md).
