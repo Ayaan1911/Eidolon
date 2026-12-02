@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { Link } from "react-router-dom"
 import { checkEmailExposure } from "../services/api"
 import { emailToFindings } from "../lib/findings"
 import { useFindings } from "../context/FindingsContext"
@@ -30,10 +31,13 @@ export default function EmailCheck() {
 
   return (
     <FolderSection label="Email">
-      <form onSubmit={handleSubmit} className="flex flex-col gap-2">
+      <form onSubmit={handleSubmit} aria-busy={loading} className="flex flex-col gap-2">
+        <label htmlFor="email-address" className="text-sm text-fg-dim">Email address</label>
         <input
+          id="email-address"
           type="email"
           required
+          disabled={loading}
           value={email}
           onChange={(e) => {
             setEmail(e.target.value)
@@ -52,8 +56,8 @@ export default function EmailCheck() {
       </form>
       {error && <ErrorNote>{error}</ErrorNote>}
       {done && !error && (
-        <p className="text-fg-dim text-sm mt-3">
-          Added to your dossier — view it under Dossier ↑
+        <p role="status" className="text-fg-dim text-sm mt-3">
+          Added to your dossier. <Link to="/dossier" className="underline underline-offset-4">View results &rarr;</Link>
         </p>
       )}
     </FolderSection>

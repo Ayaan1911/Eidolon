@@ -143,7 +143,7 @@ export default function FindingCard({ finding, sourceLabel, status, isAdmin }) {
           )}
         </div>
 
-        <p className="text-fg leading-relaxed">{finding.summary}</p>
+        <p className="text-fg leading-relaxed break-words">{finding.summary}</p>
 
         {finding.type === "secret" && finding.raw?.masked_value && (
           <p className="mt-1.5 font-mono text-xs text-fg-dim">

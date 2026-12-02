@@ -13,7 +13,7 @@
 - [x] Pass 7 — logging, readiness and background geolocation (merged, PR #5)
 - [x] Pass 8 — Mirror honesty and input safety (done on `pass-8-mirror-honesty`: no scores, in-browser password check, HTTPS geolocation, bounded scans)
 - [x] Pass 9 - README and threat model (PR #11 merged at `a0f1913`; all four post-merge CI jobs independently verified December 1, 2026)
-- [ ] Pass 10 - downloadable case reports selected and implemented locally; operator exports inspected, 23 frontend tests, lint and build passed. Publication/CI remain pending; the final interaction/print walkthrough is Phase 4 work.
+- [x] Pass 10 - downloadable case reports merged in PR #14 at `e22808e`; all five post-merge CI jobs verified. The final interaction/print walkthrough is Phase 4 work.
 
 ## Current release note - November 17, 2026
 

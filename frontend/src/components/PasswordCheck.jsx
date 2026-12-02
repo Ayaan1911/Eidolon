@@ -27,10 +27,13 @@ export default function PasswordCheck() {
 
   return (
     <FolderSection label="Password">
-      <form onSubmit={handleSubmit} className="flex flex-col gap-2">
+      <form onSubmit={handleSubmit} aria-busy={loading} className="flex flex-col gap-2">
+        <label htmlFor="password-check" className="text-sm text-fg-dim">Password to check</label>
         <input
+          id="password-check"
           type="password"
           required
+          disabled={loading}
           autoComplete="off"
           aria-label="Password to check"
           value={password}

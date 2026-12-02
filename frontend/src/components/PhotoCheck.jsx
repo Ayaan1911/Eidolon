@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { Link } from "react-router-dom"
 import { checkPhotoMetadata } from "../services/api"
 import { photoToFindings } from "../lib/findings"
 import { useFindings } from "../context/FindingsContext"
@@ -46,6 +47,7 @@ export default function PhotoCheck() {
   return (
     <FolderSection label="Photo">
       <label
+        aria-busy={loading}
         onDragOver={(e) => {
           e.preventDefault()
           setDragOver(true)
@@ -69,8 +71,8 @@ export default function PhotoCheck() {
       </label>
       {error && <ErrorNote>{error}</ErrorNote>}
       {done && !error && (
-        <p className="text-fg-dim text-sm mt-3">
-          Added to your dossier — view it under Dossier ↑
+        <p role="status" className="text-fg-dim text-sm mt-3">
+          Added to your dossier. <Link to="/dossier" className="underline underline-offset-4">View results &rarr;</Link>
         </p>
       )}
     </FolderSection>

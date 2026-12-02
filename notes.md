@@ -1,6 +1,6 @@
 # Remaining release work
 
-Updated December 2, 2026. This is the current backlog; [learning notes](docs/learning/eidolon-notes.md) retain the historical implementation record.
+Updated December 3, 2026. This is the current backlog; [learning notes](docs/learning/eidolon-notes.md) retain the historical implementation record.
 
 - [x] Merge the reviewed hardening changes and synchronize the laptop.
 - [x] Repair the local Python environment and run backend/frontend verification.
@@ -10,7 +10,7 @@ Updated December 2, 2026. This is the current backlog; [learning notes](docs/lea
 - [x] Rewrite setup/demo documentation and document the current threat model. PR #11 merged at `a0f1913`; all four post-merge CI jobs passed (independently checked December 1).
 - [x] Verify end-to-end notification delivery in the local disposable test scope. On December 2 the operator confirmed both trap and decoy-key messages in the ntfy subscription, with cleanup/restoration reported successful. PR #13 merged at `2b250dc` and all five post-merge CI jobs passed. Production delivery remains unverified.
 - [x] Add and validate Docker/Compose development packaging (historical roadmap Pass 6). Operator PowerShell smoke check passed December 1; PR #12 merged at `36ff629` and all five post-merge CI jobs passed, including the container build and persistence check.
-- [ ] Publish the selected downloadable case report feature and verify CI (historical roadmap Pass 10). Local implementation, 23 frontend tests and inspection of operator-exported HTML/JSON passed. Final interaction/print checks remain Phase 4 work.
+- [x] Publish the selected downloadable case report feature and verify CI (historical roadmap Pass 10). PR #14 merged at `e22808e`; all five post-merge CI jobs independently verified. Final interaction/print checks are tracked in Phase 4.
 - [ ] Complete the final browser/mobile/keyboard accessibility walkthrough and record any fixes.
 
 ## Remaining phases
@@ -19,8 +19,8 @@ Updated December 2, 2026. This is the current backlog; [learning notes](docs/lea
 |---|---|---|
 | 1 | Verify the merged baseline; add Docker/Compose development packaging; build images and demonstrate readiness, authentication and retained local trap/alert records after container replacement. | Complete. Operator smoke check passed; PR #12 and all five post-merge CI jobs verified. |
 | 2 | Agree on a disposable notification test scope, then verify an actual received message through the intended flow. Record the result without publishing the topic or credentials. | Complete for the local scope: operator receipt confirmed; PR #13 merged and all five post-merge CI jobs passed. Production delivery remains unverified. |
-| 3 | Select one differentiator and implement/test/document it, or explicitly record its deferral and the accepted release scope. | User selected downloadable case reports. Implementation, operator-exported HTML/JSON checks, 23 frontend tests, lint and build passed. Publication and new CI remain pending. Interaction/print walkthrough is tracked in Phase 4. |
-| 4 | Walk through Mirror, Dossier, Trap Lab and System on desktop/mobile and keyboard; record and fix concrete defects. | Pending. |
+| 3 | Select one differentiator and implement/test/document it, or explicitly record its deferral and the accepted release scope. | Complete: case reports merged in PR #14 at `e22808e`, with all five post-merge CI jobs passing. |
+| 4 | Walk through Mirror, Dossier, Trap Lab and Settings on desktop/mobile and keyboard; record and fix concrete defects. | Operator confirmed the earlier local walkthrough. Requested UI cleanup is implemented locally; 56 offline Edge scenarios across four widths, PDF printing, 23 frontend tests, lint and build pass. Publication/new CI and operator review of the revised content remain pending. |
 | 5 | Review the final diff, run appropriate checks, publish through the agreed release checkpoint, confirm live version/health and update the release record with limitations. | Pending; implementation, merge, CI and deployment are separate gates. |
 
 ### Phase 1 baseline and local work
@@ -43,7 +43,17 @@ On December 2 the operator ran the helper in regular PowerShell and supplied a P
 
 ### Phase 3 case reports
 
-The user selected downloadable case reports with findings, scan limits and recommended actions. The [implementation](docs/operations/case-reports.md) adds offline printable HTML and matching JSON downloads to Dossier. Exports preserve all entries and coverage warnings regardless of the current filter, and use explicit evidence fields instead of raw provider objects. No backend or schema changes were made. Local validation: 23 frontend tests passed (11 new), lint passed with two pre-existing warnings, and production build passed. The operator supplied HTML/JSON exports; both contain matching evidence for one pattern finding and one coverage warning, with omission reasons/counters preserved. HTML singular/plural copy was fixed, and secret actions now distinguish real credentials from placeholders. Publication and its CI remain pending; manual interaction and print-preview checks remain in Phase 4.
+The user selected downloadable case reports with findings, scan limits and recommended actions. The [implementation](docs/operations/case-reports.md) adds offline printable HTML and matching JSON downloads to Dossier. Exports preserve all entries and coverage warnings regardless of the current filter, and use explicit evidence fields instead of raw provider objects. No backend or schema changes were made. Local validation: 23 frontend tests passed (11 new), lint passed with two pre-existing warnings, and production build passed. The operator supplied HTML/JSON exports; both contain matching evidence for one pattern finding and one coverage warning, with omission reasons/counters preserved. HTML singular/plural copy was fixed, and secret actions now distinguish real credentials from placeholders.
+
+[PR #14](https://github.com/Ayaan1911/Eidolon/pull/14) merged at `e22808e9330fb2f3c5f1f5c607934a84fa64d1ce`. The connector initially returned stale results; the operator's Actions screenshot showed green CI #76 on main, and a fresh lookup independently confirmed all five jobs succeeded in [run 46949340572](https://github.com/Ayaan1911/Eidolon/actions/runs/46949340572).
+
+### Phase 4 UI validation
+
+The [browser audit](docs/operations/browser-verification.md) uses actual app components in an offline fixture page. Edge 158.0.4370.45 passed 14 scenarios at each of 320, 390, 768 and 1280 CSS-pixel widths, and printed the synthetic report to PDF. No external API or real notification/trap was contacted during the audit. The initial audit found System overflow at 320px, absent permanent field labels/skip navigation and unannounced filter state. Local fixes cover those issues, route focus/titles, result/error announcements and long-text wrapping. All 23 frontend tests and the production build pass; lint has only the two existing Fast Refresh warnings.
+
+The operator confirmed the earlier local keyboard/responsive/report checks passed, then requested less UI clutter. The follow-up removes repeated design cards, token tables, a static changelog, decorative signal metrics and unmeasured system-status labels. The homepage now offers four tool shortcuts and a real session-dossier summary; Settings keeps working preferences and admin diagnostics. Export details are collapsible and successful checks link directly to Dossier. Coverage limits, data lifetime and sharing context remain explicit. The revised content has passed the updated offline checks and awaits operator review.
+
+A Windows browser CI job is prepared locally, expanding the workflow to six jobs, but has not run on GitHub yet. Responsive iframe tests and programmatic focus checks do not prove physical-device or screen-reader behavior. Changes remain local and uncommitted.
 
 Independent off-site backup/account-loss recovery and scheduled backups remain outside the completed Neon branch rehearsal. They require separate implementation and evidence if added to the release scope.
 

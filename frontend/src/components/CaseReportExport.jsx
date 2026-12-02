@@ -20,15 +20,20 @@ export default function CaseReportExport({ findings }) {
     <section aria-labelledby="case-report-title" className="border border-hairline bg-graphite p-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 max-w-2xl">
-          <h2 id="case-report-title" className="text-base text-fg">Save your case report</h2>
+          <h2 id="case-report-title" className="text-base text-fg">Download case report</h2>
           <p className="mt-1 text-sm text-fg-dim">
-            Export all {findings.length} dossier entries, including coverage warnings and entries hidden by the current filter.
-            HTML opens offline and can be printed or saved as PDF; JSON contains the same report as structured data.
+            All {findings.length} entries, including hidden results and coverage warnings.
           </p>
           <p className="mt-2 text-xs leading-relaxed text-fg-dim">
-            Includes email addresses or photo locations shown in this dossier. Review before sharing.
-            Password checks, decoy keys and Trap Lab alerts are excluded.
+            May include email addresses and photo locations. Review before sharing.
           </p>
+          <details className="mt-2 text-xs text-fg-dim">
+            <summary className="cursor-pointer">Format &amp; scope</summary>
+            <p className="mt-2 leading-relaxed">
+              HTML opens offline and can be printed or saved as PDF. JSON contains the same report as structured data.
+              Password checks, decoy keys and Trap Lab alerts are excluded.
+            </p>
+          </details>
         </div>
         <div className="flex flex-wrap gap-2 shrink-0">
           {["html", "json"].map((format) => (

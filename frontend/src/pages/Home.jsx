@@ -1,185 +1,86 @@
-import Eyebrow from "../components/Eyebrow"
-import Reveal from "../components/Reveal"
+import { useMemo } from "react"
+import { Link } from "react-router-dom"
 import Cta from "../components/Cta"
-import SignalCard from "../components/SignalCard"
-import { SystemGrid } from "../lib/systemCards"
-
-// Italic emphasis inside a serif headline (Fraunces italic).
-function Em({ children }) {
-  return <span className="italic">{children}</span>
-}
+import { useFindings } from "../context/FindingsContext"
+import { buildCaseReport } from "../lib/caseReport"
 
 const tools = [
-  {
-    n: "01",
-    to: "/email",
-    name: "Email breach check",
-    cta: "Check your email",
-    copy: "Your address is the first thread anyone pulls. Eidolon runs it against the known breach corpora — the dumps that get traded and reposted for years — and tells you which ones you're already in, and what leaked alongside it.",
-  },
-  {
-    n: "02",
-    to: "/photo",
-    name: "Photo metadata check",
-    cta: "Read a photo",
-    copy: "A photo is rarely just the picture. The file remembers the exact device, the second the shutter fell, and often the precise coordinates where you stood. Drop one in and Eidolon reads back what it still gives away.",
-  },
-  {
-    n: "03",
-    to: "/repo",
-    name: "GitHub secret scan",
-    cta: "Scan the repos",
-    copy: "Public code carries private mistakes. A key pasted in at 2am, a token meant only for local testing — committed once, still in the history. Hand Eidolon a username and it walks the non-fork repositories for exactly that.",
-  },
+  { to: "/email", name: "Email breach check", copy: "Look up known breaches involving your email address." },
+  { to: "/password", name: "Password breach check", copy: "Check known password leaks. Only a hash prefix leaves your browser." },
+  { to: "/photo", name: "Photo metadata check", copy: "Inspect a photo for location, device and capture-time metadata." },
+  { to: "/repo", name: "GitHub secret scan", copy: "Find credential patterns in public repositories. Default branches only; scan limits apply." },
 ]
 
-const headline = "font-serif text-4xl sm:text-5xl text-fg tracking-tight leading-[1.08]"
-const longform = "text-fg-dim leading-relaxed md:columns-2 md:gap-10"
-
 export default function Home() {
+  const { findings } = useFindings()
+  // Use the report's classifications so this summary agrees with the download.
+  const counts = useMemo(() => buildCaseReport(findings).counts, [findings])
+
   return (
     <div>
-      {/* 1 — Hero */}
-      <header className="pt-10 sm:pt-16 pb-20 sm:pb-28 grid lg:grid-cols-[1.15fr_1fr] gap-12 lg:gap-16 items-center">
+      <header className="pt-8 sm:pt-12 pb-12 sm:pb-16 grid lg:grid-cols-[1.2fr_1fr] gap-10 lg:gap-16 items-center">
         <div>
-          <div className="flex items-center gap-3 mb-8">
-            <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-fg-dim border border-hairline px-2 py-1">
-              Eidolon
-            </span>
-            <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-fg-faint">
-              Build 2026.09
-            </span>
-          </div>
-
-          <h1 className="font-serif text-6xl sm:text-7xl text-fg tracking-tight leading-[0.98] mb-7">
-            Your exposure,
-            <br />
-            <Em>made legible.</Em>
+          <h1 className="font-serif text-5xl sm:text-6xl text-fg tracking-tight leading-[1.05] mb-6">
+            Your exposure,<br /><span className="italic">made legible.</span>
           </h1>
-
-          <p className="text-base sm:text-lg text-fg-dim max-w-lg leading-relaxed mb-8">
-            Eidolon looks you up the way a stranger would — breaches, photo
-            metadata, committed secrets — and lays every finding in one quiet
-            dossier, each with its reasoning. No scores, no theatrics.
+          <p className="text-base sm:text-lg text-fg-dim max-w-lg leading-relaxed mb-7">
+            Check for exposed data, review the evidence and save your next steps in one dossier.
           </p>
-
-          <div className="flex items-center gap-3 mb-10">
-            <Cta to="/email" variant="fill">Start with your email</Cta>
-            <Cta to="/dossier" variant="ghost">Read the dossier →</Cta>
-          </div>
-
-          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-fg-faint">
-            One accent · Zero scores · Full reasoning
-          </p>
+          <Cta to="/email" variant="fill">Check your email <span aria-hidden="true">&rarr;</span></Cta>
         </div>
 
-        <div className="lg:pl-4">
-          <SignalCard />
-        </div>
+        <section aria-labelledby="session-title" className="border border-hairline bg-graphite p-6">
+          <p className="text-xs text-fg-dim mb-3">This browser session</p>
+          <h2 id="session-title" className="font-serif text-2xl text-fg mb-4">
+            {counts.entries ? "Your dossier so far" : "Start your dossier"}
+          </h2>
+          {counts.entries ? (
+            <dl className="divide-y divide-hairline mb-5">
+              {[["Findings", counts.findings], ["Coverage warnings", counts.coverage_warnings], ["Informational entries", counts.information]].map(([label, count]) => (
+                <div key={label} className="flex justify-between gap-4 py-2 text-sm">
+                  <dt className="text-fg-dim">{label}</dt>
+                  <dd className="font-mono text-fg">{count}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <p className="text-sm text-fg-dim leading-relaxed mb-5">
+              Run an email, photo or repository check. Results will appear here and in your dossier.
+            </p>
+          )}
+          <Link to="/dossier" className="text-sm text-fg underline underline-offset-4">
+            {counts.entries ? "Review entries & download report" : "Open dossier"} <span aria-hidden="true">&rarr;</span>
+          </Link>
+          <p className="text-xs text-fg-dim leading-relaxed mt-4">
+            Dossier entries reset on refresh. Download a report to keep them. Password checks stay off the dossier.
+          </p>
+        </section>
       </header>
 
-      {/* 2 — The Mirror */}
-      <Reveal>
-        <section className="py-20 sm:py-28 border-t border-hairline">
-          <Eyebrow className="mb-5">The Mirror</Eyebrow>
-          <h2 className={`${headline} mb-6 max-w-xl`}>
-            You can't defend what you don't <Em>know</Em> is exposed.
-          </h2>
-          <p className={`${longform} mb-16`}>
-            Most of what a stranger could learn about you isn't hidden — it's just
-            scattered. Sitting in an old breach, buried in a photo's metadata,
-            committed to a repo you forgot was public. Eidolon holds up the mirror:
-            it goes looking the way someone else would, and shows you exactly what
-            comes back — no more guessing at the shape of your own shadow.
+      <section aria-labelledby="checks-title" className="border-t border-hairline pt-8">
+        <h2 id="checks-title" className="font-serif text-2xl text-fg mb-5">Choose a check</h2>
+        <div className="grid sm:grid-cols-2 gap-3">
+          {tools.map((tool) => (
+            <Link key={tool.to} to={tool.to} className="group border border-hairline bg-graphite p-5 hover:border-edge transition-colors">
+              <div className="flex justify-between items-start gap-4 mb-2">
+                <h3 className="text-base text-fg group-hover:text-beacon">{tool.name}</h3>
+                <span aria-hidden="true" className="text-fg-dim">&rarr;</span>
+              </div>
+              <p className="text-sm text-fg-dim leading-relaxed">{tool.copy}</p>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section aria-labelledby="traps-title" className="mt-8 border-t border-hairline pt-7 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+        <div className="max-w-xl">
+          <h2 id="traps-title" className="font-serif text-2xl text-fg mb-2">Deception tools</h2>
+          <p className="text-sm text-fg-dim leading-relaxed">
+            Create decoy links and inspect visit alerts in Trap Lab. Try the demo, or sign in as an admin to deploy.
           </p>
-
-          <div className="grid gap-12 sm:grid-cols-3">
-            {tools.map((t, i) => (
-              <Reveal key={t.to} delay={i * 80}>
-                <div className="border-t border-hairline pt-5">
-                  <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-fg-faint mb-3">
-                    {t.n} · Mirror
-                  </p>
-                  <h3 className="font-serif text-2xl text-fg mb-3">{t.name}</h3>
-                  <p className="text-sm text-fg-dim leading-relaxed mb-5">{t.copy}</p>
-                  <Cta to={t.to} variant="ghost">{t.cta} →</Cta>
-                </div>
-              </Reveal>
-            ))}
-          </div>
-        </section>
-      </Reveal>
-
-      {/* 3 — The Dossier */}
-      <Reveal>
-        <section className="py-20 sm:py-28 border-t border-hairline">
-          <Eyebrow className="mb-5">The Dossier</Eyebrow>
-          <h2 className={`${headline} mb-6 max-w-xl`}>
-            Three checks. <Em>One</Em> case file.
-          </h2>
-          <p className={`${longform} mb-8 max-w-3xl`}>
-            Eidolon never hands you three disconnected reports. Every finding — the
-            breach, the location, the leaked key — is filed onto the same page,
-            because no single one is the story. The story is what they add up to.
-            This is the file someone else would be assembling on you; here, it's
-            yours to read first, while there's still time to do something about it.
-          </p>
-          <Cta to="/dossier" variant="ghost">Open the dossier →</Cta>
-        </section>
-      </Reveal>
-
-      {/* 4 — The Trap */}
-      <Reveal>
-        <section className="py-20 sm:py-28 border-t border-hairline">
-          <Eyebrow className="mb-5">The Trap</Eyebrow>
-          <h2 className={`${headline} mb-6 max-w-2xl`}>
-            Stop watching the mirror. Watch <Em>who</Em> steps up to it.
-          </h2>
-          <p className={`${longform} mb-8 max-w-3xl`}>
-            Knowing where you're exposed is only half of it. Once a weak point is on
-            the page, you can leave something there — a canary that looks like a
-            working credential, a link worth snooping — that quietly logs whoever
-            takes the bait. Deploy one straight from a finding and it carries that
-            finding's context with it: when the trap trips, you know exactly which
-            exposure they were following, and who followed it.
-          </p>
-          <Cta to="/trap-lab" variant="ghost">Set a trap →</Cta>
-        </section>
-      </Reveal>
-
-      {/* 5 — System / vocabulary */}
-      <Reveal>
-        <section className="py-20 sm:py-28 border-t border-hairline">
-          <Eyebrow className="mb-5">The System</Eyebrow>
-          <h2 className={`${headline} mb-6 max-w-xl`}>
-            A quiet interface, <Em>on purpose.</Em>
-          </h2>
-          <p className="text-fg-dim leading-relaxed max-w-2xl mb-12">
-            Eidolon's own design language — the surfaces, the one accent, the type,
-            the restraint. The same instinct as the product: show what matters,
-            nothing louder than it needs to be.
-          </p>
-
-          <SystemGrid />
-
-          <div className="mt-8">
-            <Cta to="/system" variant="ghost">Open settings & tokens →</Cta>
-          </div>
-        </section>
-      </Reveal>
-
-      {/* 6 — Closing */}
-      <Reveal>
-        <section className="py-24 sm:py-32 border-t border-hairline text-center">
-          <p className="font-serif text-3xl sm:text-4xl text-fg leading-snug max-w-xl mx-auto mb-9">
-            The most honest picture of you is the one you never meant to leave.
-            Better to find it <Em>first.</Em>
-          </p>
-          <div className="flex items-center justify-center">
-            <Cta to="/email" variant="fill">Start with your email</Cta>
-          </div>
-        </section>
-      </Reveal>
+        </div>
+        <Cta to="/trap-lab" className="self-start sm:shrink-0">Open Trap Lab <span aria-hidden="true">&rarr;</span></Cta>
+      </section>
     </div>
   )
 }

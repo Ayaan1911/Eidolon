@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { Link } from "react-router-dom"
 import { scanGithubRepos } from "../services/api"
 import { repoToFindings } from "../lib/findings"
 import { useFindings } from "../context/FindingsContext"
@@ -33,10 +34,13 @@ export default function RepoScan() {
 
   return (
     <FolderSection label="Repo">
-      <form onSubmit={handleSubmit} className="flex flex-col gap-2">
+      <form onSubmit={handleSubmit} aria-busy={loading} className="flex flex-col gap-2">
+        <label htmlFor="github-username" className="text-sm text-fg-dim">GitHub username</label>
         <input
+          id="github-username"
           type="text"
           required
+          disabled={loading}
           value={username}
           onChange={(e) => {
             setUsername(e.target.value)
@@ -55,13 +59,13 @@ export default function RepoScan() {
       </form>
       {error && <ErrorNote>{error}</ErrorNote>}
       {incomplete && (
-        <p className="border-l border-hairline pl-3 text-fg-dim text-sm mt-3">
+        <p role="status" className="border-l border-hairline pl-3 text-fg-dim text-sm mt-3">
           Scan incomplete: {incomplete}
         </p>
       )}
       {done && !error && (
-        <p className="text-fg-dim text-sm mt-3">
-          Added to your dossier — view it under Dossier ↑
+        <p role="status" className="text-fg-dim text-sm mt-3">
+          Added to your dossier. <Link to="/dossier" className="underline underline-offset-4">View results &rarr;</Link>
         </p>
       )}
     </FolderSection>

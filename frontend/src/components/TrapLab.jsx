@@ -107,12 +107,15 @@ export default function TrapLab() {
           <span>Sample data only — nothing you do here is stored, deployed or logged.</span>
         </p>
       )}
-      {notice && <p className="mb-4 text-sm text-fg-dim">{notice}</p>}
+      {notice && <p role="status" className="mb-4 text-sm text-fg-dim">{notice}</p>}
 
-      <form onSubmit={handleCreate} className="flex flex-col gap-2 sm:flex-row">
+      <label htmlFor="trap-name" className="block mb-2 text-sm text-fg-dim">Trap name</label>
+      <form onSubmit={handleCreate} aria-busy={loading} className="flex flex-col gap-2 sm:flex-row">
         <input
+          id="trap-name"
           type="text"
           required
+          disabled={loading}
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="Trap name"

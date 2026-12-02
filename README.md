@@ -19,7 +19,7 @@
 | Password exposure | Hashes the password in the browser, sends only the first five SHA-1 hex characters to Pwned Passwords, and compares suffixes locally. A standalone check; it does not add a dossier finding. |
 | Photo metadata | Extracts EXIF and valid GPS coordinates from an uploaded image. The backend processes the photo without an application-level persistent image store. |
 | Repository scanning | Checks selected files on the default branches of a GitHub user's public, non-fork repositories for six secret patterns. Masks matches and reports partial coverage. |
-| Dossier | Collects email, photo and repository findings with explanations and actions. State survives page navigation, but resets on browser reload. Local Phase 3 adds HTML/JSON case reports with coverage warnings and recommended actions; exported files are checked, with publication/CI pending. |
+| Dossier | Collects email, photo and repository findings with explanations and actions. State survives page navigation, but resets on browser reload. HTML/JSON case reports preserve coverage warnings and recommended actions; the feature merged in PR #14 with CI passing. |
 | Trap pages | An authenticated admin creates standalone or finding-linked decoy login URLs. Visits and form attempts are stored in Postgres and appear in Trap Lab on refresh. |
 | Decoy API keys | An admin mints HMAC-signed decoy keys, optionally linked to a finding. Valid decoy use schedules a best-effort ntfy notification; the public verifier always answers `401`. These events are not stored in the Trap Lab database. |
 
@@ -62,11 +62,11 @@ flowchart TD
 
 See the [threat model](docs/security/threat-model.md) for trust boundaries, controls and residual risks. Hosting providers may maintain their own logs and retention policies.
 
-## Save a case report (local Phase 3)
+## Save a case report
 
 In a non-empty Dossier, **Download HTML** creates an offline, printable case report; **Download JSON** exports the same report as structured data. Both include all current entries, including coverage warnings and entries hidden by a status filter. They contain selected evidence and recommended actions rather than raw response objects.
 
-Exports are generated in the browser without an extra network request. Email addresses or photo locations shown in the dossier may be included; review files before sharing them. Session tokens, decoy keys, password checks and Trap Lab alert history are excluded. Repository pattern matches are not verified live credentials. The live dossier still resets on reload, and saved files cannot be imported back into the app. See [case reports](docs/operations/case-reports.md) for scope, limits and the final browser walkthrough. Operator-provided HTML/JSON exports have been inspected; this feature is local and has not yet been published.
+Exports are generated in the browser without an extra network request. Email addresses or photo locations shown in the dossier may be included; review files before sharing them. Session tokens, decoy keys, password checks and Trap Lab alert history are excluded. Repository pattern matches are not verified live credentials. The live dossier still resets on reload, and saved files cannot be imported back into the app. See [case reports](docs/operations/case-reports.md) for scope, limits and the final browser walkthrough. Operator-provided HTML/JSON exports have been inspected; PR #14 and all five post-merge CI jobs are verified. Live deployment verification remains Phase 5 work.
 
 ## Run locally with Docker
 
@@ -150,6 +150,8 @@ npm run build
 
 Production builds require an HTTPS API origin allowed by `connect-src` in `frontend/vercel.json`. If changing the backend, update that policy and the CI build origin too. Building does not deploy or contact the backend. CI runs backend lint/coverage on Python 3.11/3.14, the Postgres suite, and frontend tests/lint/build on each push and PR. Two existing Fast Refresh export warnings are non-failing frontend lint warnings.
 
+Phase 4 adds a [Windows offline browser audit](docs/operations/browser-verification.md), available through `npm run test:browser` or `frontend/browser-tests/audit.ps1`, and a Windows browser CI job. It uses fixtures at four responsive widths and prints a synthetic report, without contacting a live API. Its local 56-scenario run passed; the operator confirmed the earlier keyboard/visual walkthrough. Review of the later UI cleanup and publication/new CI remain pending.
+
 ## Production configuration
 
 Set production values in the hosting dashboard, never in committed files. `backend/.env.example` describes optional integrations; local `.env` loading is enabled unless `PYTHON_DOTENV_DISABLED=1` is set.
@@ -175,7 +177,7 @@ The production service runs from `backend/`. Keep the start command and readines
 alembic upgrade head && uvicorn main:app --host 0.0.0.0 --port $PORT --no-proxy-headers
 ```
 
-On Render, the app validates the edge-overwritten `CF-Connecting-IP` and falls back to the socket peer if absent or malformed. On other hosts, configured trusted hops select from the right of `X-Forwarded-For`. Keep Uvicorn's proxy rewriting disabled and prevent direct access around a trusted ingress. Verify the resolved IP using the admin **System → Client IP check** diagnostic.
+On Render, the app validates the edge-overwritten `CF-Connecting-IP` and falls back to the socket peer if absent or malformed. On other hosts, configured trusted hops select from the right of `X-Forwarded-For`. Keep Uvicorn's proxy rewriting disabled and prevent direct access around a trusted ingress. Verify the resolved IP using the admin **Settings → Client IP check** diagnostic.
 
 | Probe | Meaning |
 |---|---|
@@ -195,4 +197,4 @@ Readiness does not check GitHub, email lookups or push delivery. Responses carry
 
 Operator checks on November 16–17, 2026 reported production health/readiness, security headers, disabled API docs, admin access/refresh/logout, unauthenticated alert rejection, oversized-upload rejection and honest partial-scan warnings. The disposable migration rehearsal preserved two traps and three alerts through `0001 → 0002 → 0001 → 0002`. Details and recovery boundaries are in the [runbook](docs/operations/database-recovery.md); this is not an independent off-site backup or a full account-loss recovery test.
 
-On December 2, 2026, the operator confirmed both trap and decoy-key messages in a fresh ntfy subscription during the [local notification rehearsal](docs/operations/notification-rehearsal.md); the helper reported successful cleanup and restoration to notifications disabled. PR #13 merged at `2b250dc` and all five post-merge CI jobs passed. Production notification delivery and the final mobile/keyboard/browser sweep still need release verification. Docker/Compose is merged and its local and post-merge CI persistence checks passed. The selected Phase 3 feature is downloadable case reports, locally implemented with inspected export artifacts and 23 passing frontend tests; publication/CI remain pending. See [current remaining work](notes.md) and [historical learning notes](docs/learning/eidolon-notes.md).
+On December 2, 2026, the operator confirmed both trap and decoy-key messages in a fresh ntfy subscription during the [local notification rehearsal](docs/operations/notification-rehearsal.md); the helper reported successful cleanup and restoration to notifications disabled. PR #13 merged at `2b250dc` and all five post-merge CI jobs passed. Production notification delivery remains unverified. Docker/Compose and case reports are merged with CI passing. Phase 4's local UI fixes, 56 browser-fixture scenarios and synthetic PDF print passed; the operator confirmed the earlier keyboard/visual walkthrough. Review of the later UI cleanup and publication/new CI remain pending. See [current remaining work](notes.md) and [historical learning notes](docs/learning/eidolon-notes.md).
