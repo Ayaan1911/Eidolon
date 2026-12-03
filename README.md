@@ -9,7 +9,7 @@
 
 [Open the app](https://eidolon-khaki.vercel.app/) · [API health](https://eidolon-2515.onrender.com/health) · [Threat model](docs/security/threat-model.md) · [Recovery procedure](docs/operations/database-recovery.md)
 
-![Eidolon hero](docs/hero.jpg)
+![Eidolon homepage with check shortcuts and a session dossier overview](docs/hero.jpg)
 
 ## What works
 
@@ -23,9 +23,11 @@
 | Trap pages | An authenticated admin creates standalone or finding-linked decoy login URLs. Visits and form attempts are stored in Postgres and appear in Trap Lab on refresh. |
 | Decoy API keys | An admin mints HMAC-signed decoy keys, optionally linked to a finding. Valid decoy use schedules a best-effort ntfy notification; the public verifier always answers `401`. These events are not stored in the Trap Lab database. |
 
-Decoys must be placed manually in systems you control. Eidolon does not edit repositories, rotate leaked credentials, identify a person from an IP, or continuously monitor accounts. Detection and deception are implemented; the remaining release work is tracked in [notes.md](notes.md).
+Decoys must be placed manually in systems you control. Eidolon does not edit repositories, rotate leaked credentials, identify a person from an IP, or continuously monitor accounts. Release verification and known limits are tracked in [notes.md](notes.md).
 
-![Submitting a check and opening a dossier finding](docs/dossier-flow.gif)
+![Repository check, partial-scan warning, dossier and HTML report export](docs/dossier-flow.gif)
+
+*Illustrative walkthrough captured from the current UI using synthetic repository data. The partial scan retains its finding and coverage warning in the dossier and report.*
 
 ## Try the public demo
 
