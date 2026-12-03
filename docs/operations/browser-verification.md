@@ -4,7 +4,7 @@
 
 The audit found System's settings overflowing at a 320px viewport (355px of content against 305px available after the scrollbar), missing permanent Email/Repo field labels, missing skip navigation, and filters without an announced selected state.
 
-Local fixes add:
+The merged fixes add:
 
 - Permanent labels for Email, Repo, Password and Trap name inputs, plus busy/disabled states during requests.
 - A skip-to-main link, programmatic focus on main content after route changes, and route-specific document titles.
@@ -25,9 +25,9 @@ cd D:\Projects\Eidolon\frontend
 ```
 
 `npm run test:browser` is a Windows convenience command using PowerShell 7 for the same script. The legacy Windows PowerShell 5 host rejected script execution in the agent environment; no execution-policy change or bypass is used. Set `EIDOLON_TEST_BROWSER` to an installed Edge/Chrome executable if it is not in one of the default locations.
-No new browser package or driver is required. The Windows CI job uses the runner's installed browser.
+The test-only `playwright-core` driver controls the already installed Edge/Chrome browser. No browser binary download or web server is required. The Windows CI job uses the runner's installed browser.
 
-The Node/Vite preparation step builds an isolated IIFE test entry from the actual application components. A hidden, headless browser renders it at 320, 390, 768 and 1280 CSS-pixel iframe widths, with a 900px frame height. This avoids both a dev server and minimum native-window-width restrictions.
+The Node/Vite preparation step builds an isolated IIFE test entry from the actual application components. A hidden, headless browser renders it at 320, 390, 768 and 1280 CSS-pixel iframe widths, with a 900px frame height. This avoids both a dev server and minimum native-window-width restrictions. The driver waits up to 30 seconds in wall-clock time for each page's final completion message. It validates the viewport width and all 14 scenario results before accepting that page. Browser startup and printing are bounded as well.
 
 Every fetch is replaced with explicit fixture responses and the fixture page's content policy blocks native network connections. Unknown API destinations/routes throw. No production app, real credential, trap or notification endpoint is contacted. Browser background updates are disabled for its dedicated disposable test profile; the runner does not request disabling browser sandboxing.
 
@@ -50,19 +50,25 @@ Fourteen scenario groups run per width:
 
 The exported synthetic HTML is then printed to PDF by the browser. The runner requires successful browser exit and a non-empty PDF header/file. This is a functional print test, not a human visual review of pagination.
 
-Fresh test profiles, rendered pages, JSON results and the synthetic PDF are written under ignored `frontend/.browser-audit/` directories on the repository drive. These are reproducible diagnostic intermediates, not production evidence or files to commit. The runner never deletes existing data or profiles. An incomplete run is a failure; partial results are not counted as a passed audit.
+Fresh test profiles, rendered pages, JSON results and the synthetic PDF are written under ignored `frontend/.browser-audit/` directories on the repository drive. These are reproducible diagnostic intermediates, not production evidence or files to commit. On failure, the runner preserves the DOM and error details there. It closes only its own browser contexts. The runner never deletes existing data or profiles. An incomplete run is a failure; partial results are not counted as a passed audit, and failing assertions are not retried or skipped.
 
 ## Evidence and limitations
 
 December 3, 2026: after the UI cleanup, the complete `npm run test:browser` command passed using PowerShell 7.6.9 and Microsoft Edge **158.0.4370.45**. All 56 scenario groups passed across the four widths in one run, followed by successful printing of the synthetic report to a PDF. The 23 frontend tests also passed, and the production build passed with the documented HTTPS API origin. Browser/JS lint passed with only the two existing Fast Refresh component-export warnings.
 
-The new `browser-windows` CI job has been added locally and has not yet run on GitHub. After publication, the workflow has **six jobs**: two backend Python versions, PostgreSQL, frontend, Compose and Windows browser verification.
+PR #15 merged at `49620806c196c51770ea1a94cfe474d15d7f1d5b`. All six jobs in [post-merge CI](https://github.com/Ayaan1911/Eidolon/actions/runs/46974837802) passed: two backend Python versions, PostgreSQL, frontend, Compose and Windows browser verification. The Windows log records all 56 scenario passes and successful PDF printing. Phase 5's dependency-patch verification is tracked separately in the [release record](release-verification-2026-12-03.md).
 
 The audit exercises actual DOM events, programmatic focus, computed layouts and mocked response flows. It does not synthesize trusted physical Tab/Enter key presses. It does not prove screen-reader speech, real iOS/Android touch behavior, Safari/Firefox behavior, external provider reliability, production notification delivery or visual print quality. The offline harness also uses system fallback fonts rather than fetching the production web fonts.
 
+### CI completion failure in PR #16
+
+At commit `962f306`, the six-job pull-request workflow passed, but the separate [push workflow](https://github.com/Ayaan1911/Eidolon/actions/runs/46976742608) failed in `browser-windows` with `Incomplete audit at 1280 px`. The initial status report checked only the successful PR workflow and missed that push failure. GitHub correctly displayed a red commit status.
+
+The original runner used headless `--dump-dom` with a virtual-time budget. That captured a partially completed asynchronous report. The updated runner uses an explicit final-message wait over a local browser debugging pipe, keeps browser sandboxing enabled, and rejects missing completion, startup errors, wrong widths, missing scenarios or failed assertions. It retains the same 56 scenario checks and the print test. Both push and PR workflows must be checked for the updated commit.
+
 ## Operator check and local preview
 
-Before the content cleanup, the operator confirmed the requested local keyboard, responsive-layout and report checks passed. This is operator evidence, separate from the offline audit. The revised content is locally implemented and automatically checked; it has not been published or reviewed by the operator yet.
+Before the content cleanup, the operator confirmed the requested local keyboard, responsive-layout and report checks passed. This is operator evidence, separate from the offline audit. The operator subsequently published and merged the cleanup in PR #15. A live browser walkthrough of the production homepage, Settings and empty Dossier confirmed the revised content, navigation and route titles on December 3. No exposure scan, admin sign-in, trap deployment or notification was triggered during that live walkthrough.
 
 Rebuild/start the local stack from the repository root:
 
