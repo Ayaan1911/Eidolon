@@ -1,4 +1,4 @@
-# Remaining release work
+# Release checklist
 
 Updated December 3, 2026. This is the current backlog; [learning notes](docs/learning/eidolon-notes.md) retain the historical implementation record.
 
@@ -21,7 +21,7 @@ Updated December 3, 2026. This is the current backlog; [learning notes](docs/lea
 | 2 | Agree on a disposable notification test scope, then verify an actual received message through the intended flow. Record the result without publishing the topic or credentials. | Complete for the local scope: operator receipt confirmed; PR #13 merged and all five post-merge CI jobs passed. Production delivery remains unverified. |
 | 3 | Select one differentiator and implement/test/document it, or explicitly record its deferral and the accepted release scope. | Complete: case reports merged in PR #14 at `e22808e`, with all five post-merge CI jobs passing. |
 | 4 | Walk through Mirror, Dossier, Trap Lab and Settings on desktop/mobile and keyboard; record and fix concrete defects. | Complete for the recorded scope. PR #15 merged at `4962080`; all six post-merge CI jobs passed, including 56 browser scenarios and PDF printing. The revised homepage, Settings and empty Dossier are live. |
-| 5 | Review the final diff, run appropriate checks, publish through the agreed release checkpoint, confirm live version/health and update the release record with limitations. | In progress. Live baseline and CI verified. Final review found React Router dependency advisories; a patch update and CI audit gate are prepared. Their merge, CI and deployment verification remain. See the release record. |
+| 5 | Review the final diff, run appropriate checks, publish through the agreed release checkpoint, confirm live version/health and update the release record with limitations. | Complete for the recorded scope. PR #16 merged at `de72265`; all six post-merge jobs passed, including the clean dependency audit, 56 browser scenarios and PDF printing. Vercel and the new live bundle are verified; backend health/readiness return 200. |
 
 ### Phase 1 baseline and local work
 
@@ -59,7 +59,7 @@ The operator published and merged [PR #15](https://github.com/Ayaan1911/Eidolon/
 
 The [December 3 release record](docs/operations/release-verification-2026-12-03.md) separates merged code, CI and live checks. The production frontend serves the cleaned UI. Backend `/health` and `/ready` return 200 at `36ff629`; the backend directory and Render configuration are unchanged between that commit and the reviewed application checkpoint. Unauthenticated alert access returns 401, production API docs return 404, and expected response headers are present.
 
-CI's npm output reported two affected packages. A fresh audit identified React Router advisories. The follow-up updates `react-router-dom` and its router dependency from 7.18.3 to 7.18.7 and adds `npm audit --audit-level=moderate` to frontend CI. Local clean-install audit reports zero vulnerabilities; all 23 frontend tests, lint and production build pass. This patch still requires merged CI and production deployment verification. Production notification delivery remains unverified.
+CI's npm output reported two affected packages. A fresh audit identified React Router advisories. The follow-up updates `react-router-dom` and its router dependency from 7.18.3 to 7.18.7 and adds `npm audit --audit-level=moderate` to frontend CI. Local clean-install audit reports zero vulnerabilities; all 23 frontend tests, lint and production build pass. [PR #16](https://github.com/Ayaan1911/Eidolon/pull/16) merged at `de72265e68e72a401281330da7920a484f9b8921`. All six jobs in [post-merge CI](https://github.com/Ayaan1911/Eidolon/actions/runs/47163240420) passed, including the dependency audit, all 56 browser scenarios and PDF printing. Both prior push and PR workflows also passed at the corrected runner commit `9fd2ec8`. Vercel reports successful deployment of the merged commit, and the live frontend serves `/assets/index-DlOoLiKt.js`, matching the merged CI build. Live health/readiness and security headers were rechecked. Phase 5 is complete for this recorded release scope. Production notification delivery remains unverified.
 
 Independent off-site backup/account-loss recovery and scheduled backups remain outside the completed Neon branch rehearsal. They require separate implementation and evidence if added to the release scope.
 
