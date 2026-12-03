@@ -1,4 +1,4 @@
-// Build offline audit pages. audit.ps1 launches the browser directly on Windows.
+// Build offline audit pages. run.mjs waits for their explicit completion message.
 import { build } from "vite"
 import react from "@vitejs/plugin-react"
 import tailwindcss from "@tailwindcss/vite"

@@ -40,6 +40,12 @@ The follow-up updates `react-router-dom` and its router dependency from 7.18.3 t
 
 Local follow-up checks on Node 24.22.3: clean install with scripts disabled, zero reported npm vulnerabilities, all 23 frontend tests passing, lint with the two existing Fast Refresh warnings, and the production build passing with the approved HTTPS API origin. CI will repeat checks on Node 22 and rerun the Windows browser/print audit.
 
+### Browser-runner follow-up
+
+For dependency-patch commit `962f306`, [PR CI run 46976766334](https://github.com/Ayaan1911/Eidolon/actions/runs/46976766334) passed all six jobs, but [push CI run 46976742608](https://github.com/Ayaan1911/Eidolon/actions/runs/46976742608) failed because the browser audit captured an incomplete report at 1280 px. The earlier status report missed the separate push failure. The updated runner waits for explicit completion instead of a timed DOM snapshot and still fails missing, incomplete or unsuccessful scenarios. A test-only `playwright-core` dependency drives the installed browser without downloading a browser or disabling its sandbox. Recheck both workflows before merging.
+
+Local validation of this runner revision passed the 23 frontend tests, lint (the two existing warnings), dependency audit (zero reported vulnerabilities) and production build. Browser automation could not start in the restricted agent host, so those local checks do not establish that the new runner passed. Its Windows CI results are the required runtime evidence.
+
 ## Remaining release steps and limits
 
 1. Merge the dependency follow-up after all six CI jobs pass.
