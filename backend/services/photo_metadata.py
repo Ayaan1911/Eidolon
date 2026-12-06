@@ -5,6 +5,17 @@ from PIL import ExifTags, Image
 
 from models.schemas import PhotoMetadataResponse
 
+# Largest image we will open, in pixels. A file's size says nothing about its canvas: a few KB of
+# PNG can describe billions of pixels, and Pillow decodes PNG pixels to find EXIF. Measured peak
+# memory for a real 25 MP image on this path is about 150 MB; the free host has 512 MB.
+MAX_PIXELS = 25_000_000
+Image.MAX_IMAGE_PIXELS = MAX_PIXELS  # Pillow's own limit (it warns above this, fails at twice it)
+
+
+class ImageTooLarge(ValueError):
+    """The image declares more pixels than MAX_PIXELS."""
+
+
 # Sub-IFD pointer tags in the main EXIF table; stable IDs across the EXIF spec.
 _EXIF_IFD_TAG = 0x8769
 _GPS_IFD_TAG = 0x8825
@@ -32,7 +43,13 @@ def _dms_to_decimal(dms: tuple, ref: object, axis: str) -> float | None:
 
 
 def extract_photo_metadata(image_bytes: bytes) -> PhotoMetadataResponse:
-    image = Image.open(BytesIO(image_bytes))
+    try:
+        image = Image.open(BytesIO(image_bytes))  # lazy: reads the header only
+    except Image.DecompressionBombError:  # Pillow's own limit, at twice MAX_PIXELS
+        raise ImageTooLarge("declared size is far over the limit") from None
+    width, height = image.size  # the declared size, checked before any pixel is decoded
+    if width * height > MAX_PIXELS:
+        raise ImageTooLarge(f"{width}x{height} exceeds {MAX_PIXELS} pixels")
     exif = image.getexif()
 
     if not exif:

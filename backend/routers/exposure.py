@@ -1,3 +1,5 @@
+import asyncio
+
 from fastapi import APIRouter, File, HTTPException, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from slowapi import Limiter
@@ -16,12 +18,15 @@ from services.client_ip import get_client_ip
 from services.breach_check import BreachCheckError, check_email_exposure
 from services.github_scanner import GitHubScanError, scan_user_repos
 from services.public_url import public_base_url
-from services.photo_metadata import extract_photo_metadata
+from services.photo_metadata import MAX_PIXELS, ImageTooLarge, extract_photo_metadata
 
 router = APIRouter(prefix="/api/exposure", tags=["exposure"])
 limiter = Limiter(key_func=get_client_ip)
 
 MAX_PHOTO_BYTES = 10 * 1024 * 1024
+# One photo is parsed at a time (parsing is where the memory goes); others wait a few seconds, then get 503.
+PARSE_WAIT_SECONDS = 10
+_parse_slot = asyncio.Semaphore(1)
 
 
 @router.post("/email", response_model=EmailCheckResponse)
@@ -41,10 +46,18 @@ async def exposure_photo(request: Request, file: UploadFile = File(...)) -> Phot
     if len(image_bytes) > MAX_PHOTO_BYTES:
         raise HTTPException(status_code=413, detail="Image exceeds 10MB limit")
     try:
+        await asyncio.wait_for(_parse_slot.acquire(), PARSE_WAIT_SECONDS)
+    except TimeoutError:
+        raise HTTPException(status_code=503, detail="Server busy, try again shortly") from None
+    try:
         # Pillow is CPU-bound: a worker thread keeps the event loop free for other requests.
         return await run_in_threadpool(extract_photo_metadata, image_bytes)
+    except ImageTooLarge:
+        raise HTTPException(status_code=413, detail=f"Image is too large (limit {MAX_PIXELS // 1_000_000} megapixels)") from None
     except Exception as e:  # untrusted file: any parse failure (truncated, bomb, bad EXIF) is a plain 400
         raise HTTPException(status_code=400, detail="Could not read this file as an image") from e
+    finally:
+        _parse_slot.release()
 
 
 # ponytail: lower limit than the other endpoints — each scan burns ~10+ GitHub API
