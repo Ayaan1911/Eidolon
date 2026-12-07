@@ -175,3 +175,33 @@ def test_diagnostic_reports_what_the_server_sees(client, admin_headers, hops):
         "via": "1.1 proxy",
     }
     assert "authorization" not in body["headers"]  # the admin token is never echoed back
+
+
+# --- rate-limit identity: one person must not get many identities, one address must not get two ---
+
+from services.client_ip import rate_limit_key  # noqa: E402
+
+
+def test_ipv4_mapped_ipv6_is_the_same_address_as_plain_ipv4(hops):
+    hops(1)
+    assert get_client_ip(make_request("::ffff:203.0.113.7")) == "203.0.113.7"
+    assert rate_limit_key(make_request("::ffff:203.0.113.7")) == rate_limit_key(make_request("203.0.113.7"))
+
+
+def test_ipv6_clients_in_one_64_share_a_rate_limit_bucket(hops):
+    hops(1)
+    a = rate_limit_key(make_request("2001:db8:1:2:aaaa:bbbb:cccc:dddd"))
+    b = rate_limit_key(make_request("2001:db8:1:2:1111:2222:3333:4444"))
+    c = rate_limit_key(make_request("2001:db8:1:3::1"))
+    assert a == b and a != c
+
+
+def test_stored_ip_keeps_the_full_ipv6_address(hops):
+    hops(1)
+    assert get_client_ip(make_request("2001:db8:1:2:aaaa:bbbb:cccc:dddd")) == "2001:db8:1:2:aaaa:bbbb:cccc:dddd"
+
+
+def test_ipv4_keys_are_unchanged_and_odd_peers_do_not_crash():
+    assert rate_limit_key(make_request(peer="203.0.113.7")) == "203.0.113.7"
+    assert rate_limit_key(make_request(peer="testclient")) == "testclient"
+    assert rate_limit_key(make_request(peer=None)) == "unknown"

@@ -80,3 +80,67 @@ def test_login(client, monkeypatch, admin_key):
     codes = [client.post("/api/admin/login", json={"passphrase": "x"}).status_code for _ in range(3)]
     assert codes[-1] == 429, codes
 
+
+
+# --- login brute force: a per-address limit is not enough when the address can be rotated ---
+
+from routers import admin  # noqa: E402
+
+
+def spoofed(ip: str) -> dict:
+    return {"CF-Connecting-IP": ip}
+
+
+def fail_from_many_addresses(client, count: int, start: int = 0) -> list[int]:
+    return [
+        client.post("/api/admin/login", json={"passphrase": "wrong"}, headers=spoofed(f"198.51.100.{start + i}")).status_code
+        for i in range(count)
+    ]
+
+
+def test_rotating_addresses_cannot_guess_forever(client, admin_key, monkeypatch):
+    monkeypatch.setenv("RENDER", "true")  # a header-trusting host: the address is whatever the header says
+    limit = admin.GLOBAL_FAILED_LOGIN_LIMIT
+    assert set(fail_from_many_addresses(client, limit)) == {401}
+    # Locked for everyone, whatever the address, even with the right passphrase.
+    locked = client.post("/api/admin/login", json={"passphrase": admin_key}, headers=spoofed("192.0.2.99"))
+    assert locked.status_code == 429 and int(locked.headers["Retry-After"]) <= 60
+
+
+def test_lockout_ends_within_a_minute(client, admin_key, monkeypatch):
+    monkeypatch.setenv("RENDER", "true")
+    clock = [5000.0]
+    monkeypatch.setattr(admin, "_monotonic", lambda: clock[0])
+    fail_from_many_addresses(client, admin.GLOBAL_FAILED_LOGIN_LIMIT)
+    clock[0] += 61
+    assert client.post("/api/admin/login", json={"passphrase": admin_key}, headers=spoofed("192.0.2.99")).status_code == 200
+
+
+def test_successful_logins_do_not_count_toward_the_lockout(client, admin_key, monkeypatch):
+    monkeypatch.setenv("RENDER", "true")
+    codes = [
+        client.post("/api/admin/login", json={"passphrase": admin_key}, headers=spoofed(f"198.51.100.{i}")).status_code
+        for i in range(admin.GLOBAL_FAILED_LOGIN_LIMIT + 3)
+    ]
+    assert set(codes) == {200}
+
+
+def test_rejected_attempts_during_lockout_do_not_extend_it(client, admin_key, monkeypatch):
+    monkeypatch.setenv("RENDER", "true")
+    clock = [5000.0]
+    monkeypatch.setattr(admin, "_monotonic", lambda: clock[0])
+    fail_from_many_addresses(client, admin.GLOBAL_FAILED_LOGIN_LIMIT)
+    for i in range(10):  # an attacker hammering while locked out
+        clock[0] += 5
+        client.post("/api/admin/login", json={"passphrase": "wrong"}, headers=spoofed(f"203.0.113.{i}"))
+    clock[0] += 20  # 70 s after the failures
+    assert client.post("/api/admin/login", json={"passphrase": admin_key}, headers=spoofed("192.0.2.99")).status_code == 200
+
+
+def test_rotating_inside_one_ipv6_64_still_hits_the_per_address_limit(client, monkeypatch):
+    monkeypatch.setenv("RENDER", "true")
+    codes = [
+        client.post("/api/admin/login", json={"passphrase": "wrong"}, headers=spoofed(f"2001:db8:5:5:{i:x}::1")).status_code
+        for i in range(6)
+    ]
+    assert codes == [401] * 5 + [429]
