@@ -5,15 +5,19 @@ from PIL import ExifTags, Image
 
 from models.schemas import PhotoMetadataResponse
 
-# Largest image we will open, in pixels. A file's size says nothing about its canvas: a few KB of
-# PNG can describe billions of pixels, and Pillow decodes PNG pixels to find EXIF. Measured peak
-# memory for a real 25 MP image on this path is about 150 MB; the free host has 512 MB.
+# A file's size says nothing about its canvas: a few KB of PNG can describe billions of pixels,
+# and Pillow decodes PNG pixels to find EXIF (measured: about 150 MB for 25 MP; the free host has
+# 512 MB). So every format is capped by its declared size before any decode.
 MAX_PIXELS = 25_000_000
-Image.MAX_IMAGE_PIXELS = MAX_PIXELS  # Pillow's own limit (it warns above this, fails at twice it)
+# JPEG keeps its EXIF in the header and getexif() never decodes pixels (measured: 0.2 MB growth for
+# a 200 MP file), so camera JPEGs may be larger. The ceiling is above the biggest phone sensors.
+JPEG_MAX_PIXELS = 250_000_000
+_JPEG_FORMATS = ("JPEG", "MPO")
+Image.MAX_IMAGE_PIXELS = JPEG_MAX_PIXELS  # Pillow's own limit (it warns above this, fails at twice it)
 
 
 class ImageTooLarge(ValueError):
-    """The image declares more pixels than MAX_PIXELS."""
+    """The image declares more pixels than we accept for its format."""
 
 
 # Sub-IFD pointer tags in the main EXIF table; stable IDs across the EXIF spec.
@@ -48,8 +52,9 @@ def extract_photo_metadata(image_bytes: bytes) -> PhotoMetadataResponse:
     except Image.DecompressionBombError:  # Pillow's own limit, at twice MAX_PIXELS
         raise ImageTooLarge("declared size is far over the limit") from None
     width, height = image.size  # the declared size, checked before any pixel is decoded
-    if width * height > MAX_PIXELS:
-        raise ImageTooLarge(f"{width}x{height} exceeds {MAX_PIXELS} pixels")
+    limit = JPEG_MAX_PIXELS if image.format in _JPEG_FORMATS else MAX_PIXELS
+    if width * height > limit:
+        raise ImageTooLarge(f"{width}x{height} exceeds {limit} pixels")
     exif = image.getexif()
 
     if not exif:

@@ -45,8 +45,18 @@ def no_decode(monkeypatch):
     monkeypatch.setattr(ImageFile.ImageFile, "load", forbidden)
 
 
-def test_pixel_limit_is_set_for_all_of_pillow():
-    assert Image.MAX_IMAGE_PIXELS == photo_metadata.MAX_PIXELS
+def jpeg_declaring(width: int, height: int) -> bytes:
+    """A tiny grayscale JPEG whose header is rewritten to declare width x height."""
+    buf = BytesIO()
+    Image.new("L", (16, 16)).save(buf, "JPEG")
+    data = buf.getvalue()
+    sof = bytes([0xFF, 0xC0, 0x00, 0x0B, 0x08])  # start-of-frame, 11 bytes, 8-bit, then height, width
+    at = data.index(sof) + len(sof)
+    return data[:at] + struct.pack(">HH", height, width) + data[at + 4 :]
+
+
+def test_pillows_own_limit_is_the_largest_we_accept():
+    assert Image.MAX_IMAGE_PIXELS == photo_metadata.JPEG_MAX_PIXELS >= photo_metadata.MAX_PIXELS
 
 
 def test_png_declaring_a_huge_canvas_is_refused_before_decoding(client, no_decode):
@@ -55,11 +65,24 @@ def test_png_declaring_a_huge_canvas_is_refused_before_decoding(client, no_decod
     assert "megapixel" in resp.json()["detail"]
 
 
-def test_other_formats_get_the_same_cap(client, no_decode):
+def test_non_jpeg_formats_keep_the_25_megapixel_cap(client, no_decode):
     side = int(photo_metadata.MAX_PIXELS**0.5) + 1
-    buf = BytesIO()
-    Image.new("L", (side, side)).save(buf, "JPEG")  # a few KB of zeros, just over the cap
-    assert upload(client, buf.getvalue()).status_code == 413
+    assert upload(client, png_header_only(side, side), "big.png").status_code == 413
+
+
+def test_big_phone_jpegs_are_accepted_without_decoding(client, no_decode):
+    # A 200 MP camera JPEG: its EXIF sits in the header, so reading it never touches pixels.
+    resp = upload(client, jpeg_declaring(16320, 12240))
+    assert resp.status_code == 200 and resp.json()["has_location"] is False
+
+
+def test_jpeg_over_its_own_cap_is_refused(client, no_decode):
+    side = int(photo_metadata.JPEG_MAX_PIXELS**0.5) + 1
+    assert upload(client, jpeg_declaring(side, side)).status_code == 413
+
+
+def test_jpeg_far_over_the_cap_is_refused_not_a_500(client, no_decode):
+    assert upload(client, jpeg_declaring(30000, 30000)).status_code == 413  # Pillow's own bomb error
 
 
 def test_image_just_under_the_cap_still_works(client):

@@ -18,7 +18,7 @@ from services.client_ip import get_client_ip
 from services.breach_check import BreachCheckError, check_email_exposure
 from services.github_scanner import GitHubScanError, scan_user_repos
 from services.public_url import public_base_url
-from services.photo_metadata import MAX_PIXELS, ImageTooLarge, extract_photo_metadata
+from services.photo_metadata import JPEG_MAX_PIXELS, MAX_PIXELS, ImageTooLarge, extract_photo_metadata
 
 router = APIRouter(prefix="/api/exposure", tags=["exposure"])
 limiter = Limiter(key_func=get_client_ip)
@@ -53,7 +53,8 @@ async def exposure_photo(request: Request, file: UploadFile = File(...)) -> Phot
         # Pillow is CPU-bound: a worker thread keeps the event loop free for other requests.
         return await run_in_threadpool(extract_photo_metadata, image_bytes)
     except ImageTooLarge:
-        raise HTTPException(status_code=413, detail=f"Image is too large (limit {MAX_PIXELS // 1_000_000} megapixels)") from None
+        limits = f"{MAX_PIXELS // 1_000_000} megapixels, or {JPEG_MAX_PIXELS // 1_000_000} for JPEG"
+        raise HTTPException(status_code=413, detail=f"Image is too large (limit {limits})") from None
     except Exception as e:  # untrusted file: any parse failure (truncated, bomb, bad EXIF) is a plain 400
         raise HTTPException(status_code=400, detail="Could not read this file as an image") from e
     finally:
