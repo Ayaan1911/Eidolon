@@ -113,6 +113,8 @@ class AlertResponse(BaseModel):
     timestamp: str
     source_type: str | None = None
     context: str | None = None
+    # Every counted visit to the trap, including ones over the hourly storage cap that left no row.
+    trap_hits: int | None = None
 
 
 class TrapLoginAttempt(BaseModel):

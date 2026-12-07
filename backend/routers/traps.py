@@ -1,6 +1,7 @@
 import hashlib
 import logging
 import re
+import threading
 import time
 import uuid
 from pathlib import Path
@@ -28,6 +29,7 @@ from services.geolocation import lookup_ip
 from services.logging_setup import mask_ip
 from services.honeytoken import TOKEN_PREFIX, generate_token, is_valid_token
 from services.public_url import public_base_url
+from services.retention import claim_prune_slot, prune_old_alerts
 from services.ntfy_alert import send_ntfy_alert
 
 router = APIRouter(tags=["traps"])
@@ -47,6 +49,14 @@ VERIFY_LIMIT = "30/minute"
 # In memory, so it resets when the server restarts - acceptable: the worst case is one extra push.
 ALERT_WINDOW_SECONDS = 5 * 60
 _last_alert_at: dict[str, float] = {}
+
+# Rows written per trap per hour. Further visits are still counted (trigger_count) but get no row,
+# no geolocation lookup and no extra push, so a flood cannot fill the free database.
+MAX_STORED_HITS_PER_HOUR = 60
+_HIT_WINDOW_SECONDS = 3600
+_stored_hits: dict[str, tuple[float, int]] = {}  # trap id -> (window start, rows stored in it)
+_stored_hits_lock = threading.Lock()
+_monotonic = time.monotonic  # a name of our own so tests can move the clock
 
 log = logging.getLogger("eidolon.traps")
 
@@ -71,6 +81,22 @@ def should_alert(key: str) -> bool:
             del _last_alert_at[k]
     _last_alert_at[key] = now
     return True
+
+
+def take_hit_slot(trap_id: str) -> bool:
+    """True if this trap may store another hit row in the current hour (and uses up one slot).
+    Per process, like the rate limits; keys are real trap ids only, so the dict stays small.
+    ponytail: fixed window (up to twice the cap across a boundary); sliding window if that matters."""
+    now = _monotonic()
+    with _stored_hits_lock:
+        start, used = _stored_hits.get(trap_id, (now, 0))
+        if now - start >= _HIT_WINDOW_SECONDS:
+            start, used = now, 0
+        if used >= MAX_STORED_HITS_PER_HOUR:
+            _stored_hits[trap_id] = (start, used)
+            return False
+        _stored_hits[trap_id] = (start, used + 1)
+        return True
 
 
 def _extract_key(request: Request) -> str | None:
@@ -137,6 +163,13 @@ def _store_hit(trap_id: str, fields: dict, count: bool) -> int:
         return hit_id
 
 
+def _count_only(trap_id: str) -> None:
+    """Count a visit that is over the storage cap. Runs in a worker thread."""
+    with session_scope() as db:
+        count_hit(db, trap_id)
+        db.commit()
+
+
 def _update_geo(hit_id: int, geo: dict) -> None:
     """Fill in a stored hit's location columns. Opens its own session: the request's is long gone."""
     with session_scope() as db:
@@ -144,16 +177,18 @@ def _update_geo(hit_id: int, geo: dict) -> None:
         db.commit()
 
 
-async def _finish_hit(hit_id: int, ip: str, push: tuple[str, dict] | None) -> None:
+async def _finish_hit(hit_id: int | None, ip: str, push: tuple[str, dict] | None) -> None:
     """Runs after the response has been sent: look the IP up, store the location, send the push.
     Must never raise (nobody is left to catch it), so every step is wrapped and logged by class name only.
     Not guaranteed to run: if the server stops right after the response, the hit is stored but stays
     "Unknown" and no push goes out."""
+    if hit_id is None and push is None:  # over the storage cap and no alert due: nothing to look up
+        return
     masked = mask_ip(ip)
     geo: dict = {}
     try:
         geo = await lookup_ip(ip)
-        if geo:
+        if geo and hit_id is not None:
             await run_in_threadpool(_update_geo, hit_id, geo)
         else:
             log.info("geolocation unavailable for hit from %s", masked)
@@ -171,6 +206,12 @@ async def _finish_hit(hit_id: int, ip: str, push: tuple[str, dict] | None) -> No
         await send_ntfy_alert(title, fields)
     except Exception as e:
         log.warning("push step failed: %s", type(e).__name__)
+
+
+async def _prune_if_due() -> None:
+    """Delete old hits at most once an hour, after the response and off the event loop."""
+    if claim_prune_slot():
+        await run_in_threadpool(prune_old_alerts)
 
 
 def count_hit(db: Session, trap_id: str) -> None:
@@ -203,8 +244,13 @@ async def trigger_trap(trap_id: str, request: Request, background: BackgroundTas
     # Capped: the header is visitor-controlled and can be arbitrarily long.
     referer = request.headers.get("referer", "")[:_MAX_REFERER] or None
     fields = _visitor_fields(request, referer=referer)
-    hit_id = await run_in_threadpool(_store_hit, trap_id, fields, True)
-    log.info("trap hit recorded", extra={"trap_id": clean(trap_id), "visitor": mask_ip(fields["ip"])})
+    if take_hit_slot(trap_id):
+        hit_id = await run_in_threadpool(_store_hit, trap_id, fields, True)
+        log.info("trap hit recorded", extra={"trap_id": clean(trap_id), "visitor": mask_ip(fields["ip"])})
+    else:  # over the hourly cap: count the visit, store nothing
+        hit_id = None
+        await run_in_threadpool(_count_only, trap_id)
+        log.info("trap hit counted, not stored (hourly cap)", extra={"trap_id": clean(trap_id)})
 
     # Claimed here, before the response, not in the background: two hits arriving together must not
     # both find the slot free. (Claiming has no side effect beyond marking the slot taken.)
@@ -220,6 +266,7 @@ async def trigger_trap(trap_id: str, request: Request, background: BackgroundTas
             },
         )
     background.add_task(_finish_hit, hit_id, fields["ip"], push)
+    background.add_task(_prune_if_due)
     return _page()
 
 
@@ -244,6 +291,8 @@ async def trap_login_attempt(
         password_attempted=body.password_length > 0,
         password_length=body.password_length,
     )
+    if not take_hit_slot(trap_id):  # logins are not counted anywhere, so over the cap there is nothing to keep
+        return Response(status_code=204)
     hit_id = await run_in_threadpool(_store_hit, trap_id, fields, False)
     log.info("trap login hit recorded", extra={"trap_id": clean(trap_id), "visitor": mask_ip(fields["ip"])})
     background.add_task(_finish_hit, hit_id, fields["ip"], None)  # logins never push
@@ -399,6 +448,7 @@ def _to_responses(rows) -> list[AlertResponse]:
             timestamp=utc_iso(a.timestamp),
             source_type=t.source_type if t else None,
             context=t.context if t else None,
+            trap_hits=t.trigger_count if t else None,
         )
         for a, t in rows
     ]
