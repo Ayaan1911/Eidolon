@@ -34,7 +34,7 @@ import main  # noqa: E402
 import database
 from database import Trap
 from routers import exposure, ready, traps
-from services import admin_auth, breach_check
+from services import admin_auth, breach_check, retention
 
 ADMIN_KEY = "test-admin-key"
 HONEYTOKEN_SECRET = "test-honeytoken-secret"
@@ -99,11 +99,15 @@ def _reset_in_memory_state():
     exposure.limiter.reset()
     breach_check._metadata_cache.clear()
     traps._last_alert_at.clear()
+    traps._stored_hits.clear()
+    retention._last_prune_at = None
     ready._cache = None
     yield
     exposure.limiter.reset()
     breach_check._metadata_cache.clear()
     traps._last_alert_at.clear()
+    traps._stored_hits.clear()
+    retention._last_prune_at = None
     ready._cache = None
 
 

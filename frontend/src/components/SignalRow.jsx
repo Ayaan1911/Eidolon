@@ -22,6 +22,7 @@ export default function SignalRow({ alert, time }) {
         </p>
         <p className="text-fg-faint truncate">
           {alert.browser}/{alert.os} · {alert.ip} · trap {alert.trap_id}
+          {Number.isInteger(alert.trap_hits) && ` · ${alert.trap_hits} visits counted`}
         </p>
         {alert.referer && <p className="text-fg-faint truncate">via {alert.referer}</p>}
         {loginAttempt && (

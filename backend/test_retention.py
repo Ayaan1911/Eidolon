@@ -126,3 +126,43 @@ class _FakeSession:
 
     def __exit__(self, *exc):
         return False
+
+
+# --- lazy pruning: runs from the trap path, at most once an hour, off the event loop ---
+
+
+@pytest.fixture
+def lazy_clock(monkeypatch):
+    clock = [10_000.0]
+    monkeypatch.setattr(retention, "_monotonic", lambda: clock[0])
+    monkeypatch.setattr(retention, "_last_prune_at", None)
+    return clock
+
+
+def test_prune_slot_is_claimed_once_an_hour(lazy_clock):
+    assert retention.claim_prune_slot() is True
+    assert retention.claim_prune_slot() is False
+    lazy_clock[0] += retention.PRUNE_INTERVAL_SECONDS - 1
+    assert retention.claim_prune_slot() is False
+    lazy_clock[0] += 2
+    assert retention.claim_prune_slot() is True
+
+
+def test_a_trap_visit_prunes_old_alerts_once(client, make_trap, session_factory, lazy_clock):
+    make_trap("t1")
+    add_alerts(session_factory, [200, 300])  # long past the 90-day default
+    assert client.get("/trap/t1").status_code == 200
+    assert [a for a in ages_left(session_factory) if a > 90] == []
+    add_alerts(session_factory, [250])
+    client.get("/trap/t1")  # within the hour: no second sweep
+    assert len([a for a in ages_left(session_factory) if a > 90]) == 1
+
+
+def test_pruning_failure_never_breaks_the_visit(client, make_trap, monkeypatch, lazy_clock):
+    make_trap("t1")
+
+    def boom(db):
+        raise RuntimeError("database down")
+
+    monkeypatch.setattr(retention, "delete_old_alerts", boom)
+    assert client.get("/trap/t1").status_code == 200

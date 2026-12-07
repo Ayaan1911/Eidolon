@@ -2,11 +2,13 @@
 
 import logging
 import os
+import threading
+import time
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy.orm import Session
 
-from database import Alert
+from database import Alert, session_scope
 
 RETENTION_DAYS_ENV = "RETENTION_DAYS"
 DEFAULT_RETENTION_DAYS = 90
@@ -42,3 +44,31 @@ def delete_old_alerts(db: Session, now: datetime | None = None) -> int:
     db.commit()
     log.info("retention: deleted %d old alert rows", len(old_ids))  # the count only, never row contents
     return len(old_ids)
+
+
+# Lazy pruning: the startup run alone leaves a long-lived server (it may not restart for weeks)
+# holding old rows. A trap visit claims this slot at most once an hour and prunes in the background.
+PRUNE_INTERVAL_SECONDS = 3600
+_last_prune_at: float | None = None
+_prune_lock = threading.Lock()
+_monotonic = time.monotonic  # a name of our own so tests can move the clock
+
+
+def claim_prune_slot() -> bool:
+    """True if no prune was claimed in the last hour (and claims this one). Per process."""
+    global _last_prune_at
+    now = _monotonic()
+    with _prune_lock:
+        if _last_prune_at is not None and now - _last_prune_at < PRUNE_INTERVAL_SECONDS:
+            return False
+        _last_prune_at = now
+        return True
+
+
+def prune_old_alerts() -> None:
+    """One bounded sweep in its own session. Blocking: run it in a worker thread. Never raises."""
+    try:
+        with session_scope() as db:
+            delete_old_alerts(db)
+    except Exception as e:
+        log.warning("retention cleanup skipped: %s", type(e).__name__)  # the type only: messages can name hosts
