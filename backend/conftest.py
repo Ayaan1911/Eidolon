@@ -33,7 +33,7 @@ os.environ.setdefault("EIDOLON_ENV", "dev")
 import main  # noqa: E402
 import database
 from database import Trap
-from routers import exposure, ready, traps
+from routers import admin, exposure, ready, traps
 from services import admin_auth, breach_check, retention
 
 ADMIN_KEY = "test-admin-key"
@@ -101,6 +101,7 @@ def _reset_in_memory_state():
     traps._last_alert_at.clear()
     traps._stored_hits.clear()
     retention._last_prune_at = None
+    admin._failures.clear()
     ready._cache = None
     yield
     exposure.limiter.reset()
@@ -108,6 +109,7 @@ def _reset_in_memory_state():
     traps._last_alert_at.clear()
     traps._stored_hits.clear()
     retention._last_prune_at = None
+    admin._failures.clear()
     ready._cache = None
 
 

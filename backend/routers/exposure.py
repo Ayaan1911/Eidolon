@@ -14,14 +14,14 @@ from models.schemas import (
     TrapStatus,
 )
 from services.admin_auth import is_admin_request
-from services.client_ip import get_client_ip
+from services.client_ip import rate_limit_key
 from services.breach_check import BreachCheckError, check_email_exposure
 from services.github_scanner import GitHubScanError, scan_user_repos
 from services.public_url import public_base_url
 from services.photo_metadata import JPEG_MAX_PIXELS, MAX_PIXELS, ImageTooLarge, extract_photo_metadata
 
 router = APIRouter(prefix="/api/exposure", tags=["exposure"])
-limiter = Limiter(key_func=get_client_ip)
+limiter = Limiter(key_func=rate_limit_key)
 
 MAX_PHOTO_BYTES = 10 * 1024 * 1024
 # One photo is parsed at a time (parsing is where the memory goes); others wait a few seconds, then get 503.

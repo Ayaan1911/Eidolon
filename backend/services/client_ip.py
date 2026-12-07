@@ -34,12 +34,29 @@ def socket_peer(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
-def get_client_ip(request: Request) -> str:
+def _normalise(raw: str) -> str:
+    """Canonical text for an address: IPv4-mapped IPv6 ("::ffff:1.2.3.4") becomes plain IPv4, so one
+    host cannot appear under two spellings. Raises ValueError if raw is not an IP address."""
+    address = ipaddress.ip_address(raw)
+    if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped:
+        return str(address.ipv4_mapped)
+    return str(address)
+
+
+def _peer_ip(request: Request) -> str:
     peer = socket_peer(request)
+    try:
+        return _normalise(peer)
+    except ValueError:
+        return peer  # "unknown", or a test client's name: not an address, kept as is
+
+
+def get_client_ip(request: Request) -> str:
+    peer = _peer_ip(request)
     if os.environ.get("RENDER") == "true":
         # Render's Cloudflare edge overwrites this header; X-Forwarded-For can retain forged entries.
         try:
-            return str(ipaddress.ip_address(request.headers.get("cf-connecting-ip", "")))
+            return _normalise(request.headers.get("cf-connecting-ip", ""))
         except ValueError:
             return peer
     hops = trusted_proxy_hops()
@@ -51,6 +68,20 @@ def get_client_ip(request: Request) -> str:
         return peer  # fewer proxies than expected: the header is not what we were told to trust
     chosen = entries[-hops]  # 1 = the last entry, 2 = the one before it, ...
     try:
-        return str(ipaddress.ip_address(chosen))
+        return _normalise(chosen)
     except ValueError:
         return peer  # not an IP address at all: do not trust it
+
+
+def rate_limit_key(request: Request) -> str:
+    """What rate limits count by. Same as get_client_ip, except an IPv6 address stands for its whole
+    /64: one subscriber is normally handed a /64, so counting single addresses would give them
+    billions of identities. The stored visitor IP stays the full address; only the limit widens."""
+    ip = get_client_ip(request)
+    try:
+        address = ipaddress.ip_address(ip)
+    except ValueError:
+        return ip
+    if isinstance(address, ipaddress.IPv6Address):
+        return str(ipaddress.ip_network((address, 64), strict=False))
+    return ip
